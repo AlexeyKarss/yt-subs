@@ -1,6 +1,6 @@
 {
   "name": "youtube-subtitle-sync-local",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "private": true,
   "license": "MIT",
   "engines": {"node": ">=22"},
@@ -12,6 +12,9 @@
     "test:security:browser": "node tests/security-browser.cjs",
     "test:fuzz": "node --test tests/fuzz.test.cjs",
     "test:package": "python tests/package_security_test.py",
+    "test:extension": "node tests/installed-extension.cjs",
+    "store:assets": "node tools/store-assets.cjs",
+    "store:prepare": "python tools/prepare_store.py",
     "package": "python tools/package.py"
   },
   "devDependencies": {"playwright": "1.62.1"}

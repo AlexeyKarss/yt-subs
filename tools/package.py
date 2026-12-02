@@ -5,20 +5,27 @@ import json
 import zipfile
 
 ALLOWED = frozenset({"manifest.json", "background.js", "core.js", "page-bridge.js", "content.js",
-                     "appearance.js", "popup.html", "popup.css", "popup.js", "README.md"})
+                     "appearance.js", "popup.html", "popup.css", "popup.js", "README.md",
+                     "icons/icon-16.png", "icons/icon-32.png", "icons/icon-48.png", "icons/icon-128.png"})
 
 
 def build(source, target, license_file):
     """Fail closed on unexpected files, directories and symlinks, including secret files."""
-    entries = list(source.iterdir())
-    if {p.name for p in entries} != ALLOWED:
+    entries = list(source.rglob("*"))
+    allowed_dirs = {"icons"}
+    if any(p.is_symlink() or getattr(p, "is_junction", lambda: False)() for p in entries) or license_file.is_symlink():
+        raise ValueError("Links are forbidden in the extension package")
+    files = {p.relative_to(source).as_posix(): p for p in entries if p.is_file()}
+    if set(files) != ALLOWED or any(p.relative_to(source).as_posix() not in allowed_dirs for p in entries if p.is_dir()):
         raise ValueError("Unexpected or missing extension files")
-    if any(p.is_symlink() or not p.is_file() for p in entries) or license_file.is_symlink():
-        raise ValueError("Links and directories are forbidden in the extension package")
-    files = {p.name: p.read_bytes() for p in entries}
+    files = {name: p.read_bytes() for name, p in files.items()}
     files["LICENSE"] = license_file.read_bytes()
-    for body in files.values():
-        body.decode("utf-8")
+    for name, body in files.items():
+        if name.endswith(".png"):
+            if not body.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise ValueError("Invalid PNG asset")
+        else:
+            body.decode("utf-8")
     inventory = {name: hashlib.sha256(body).hexdigest() for name, body in sorted(files.items())}
     target.mkdir(exist_ok=True)
     with zipfile.ZipFile(target / "youtube-subtitle-sync.zip", "w", zipfile.ZIP_DEFLATED) as archive:

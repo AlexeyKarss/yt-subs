@@ -1,40 +1,45 @@
 # YouTube Subtitle Sync
 
+**English** · [Русский](README.ru.md)
+
 [![Checks](https://github.com/AlexeyKarss/yt-subs/actions/workflows/checks.yml/badge.svg)](https://github.com/AlexeyKarss/yt-subs/actions/workflows/checks.yml)
 [![CodeQL](https://github.com/AlexeyKarss/yt-subs/actions/workflows/codeql.yml/badge.svg)](https://github.com/AlexeyKarss/yt-subs/actions/workflows/codeql.yml)
 
-**Субтитры YouTube раньше или позже — без перемотки видео.**
+**YouTube subtitles earlier or later — without seeking the video.**
 
-- **Z / X** меняют смещение; точное значение и шаг задаются в popup.
-- **Весь полученный текст** с поиском и подсветкой текущей реплики.
-- **Два нажатия на реплику** совмещают её с текущим моментом видео.
-- **Память 10 роликов**, независимые вкладки и выключатель без новых внедрений.
-- **«Стиль YT»** пробует повторить оформление YouTube; по умолчанию выключен.
+- **Z / X** adjust the offset; set an exact value and step in the popup.
+- **Search the received transcript**, with the current fragment highlighted.
+- **Click a fragment twice** to align it with the current playback time.
+- **Remember 10 videos**, keep open tabs independent, and switch integration off completely.
+- **YT style** optionally follows YouTube's caption appearance; off by default.
 
-Chrome Manifest V3 · без сервера, аналитики и runtime-зависимостей · настройки только локально.
+Chrome Manifest V3 · no backend, analytics or runtime dependencies · local settings.
 
-## Установить
+[Project website](https://alexeykarss.github.io/yt-subs/) · [Privacy policy](https://alexeykarss.github.io/yt-subs/privacy.html)
 
-1. Скачайте **youtube-subtitle-sync.zip** из [последнего релиза](https://github.com/AlexeyKarss/yt-subs/releases/latest) и распакуйте в отдельную папку.
-2. Откройте `chrome://extensions` и включите **Режим разработчика**.
-3. Нажмите **Загрузить распакованное расширение**, выберите распакованную папку и обновите YouTube. Если скачали исходный репозиторий, выбирайте [`extension/`](extension/).
+## Install
 
-Откройте обычное видео и включите CC. **Плюс** задерживает текст, **минус** показывает раньше. Шаг и смещение относятся к текущему видео; общий выключатель действует на все вкладки YouTube.
+1. Download **youtube-subtitle-sync.zip** from the [latest release](https://github.com/AlexeyKarss/yt-subs/releases/latest) and extract it into a separate folder.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Choose **Load unpacked**, select the extracted folder, and reload YouTube. When installing from the source repository, select [`extension/`](extension/) instead.
 
-Работает с доступными обычными, автоматическими и переведёнными дорожками. Данные captions и внутренние API YouTube могут меняться; Shorts, встроенные плееры и эфиры не поддерживаются. [Подробности и ограничения →](docs/USAGE.md)
+Open a regular YouTube video and enable CC. **Positive** offsets delay captions; **negative** offsets show them earlier. Offset, step and YT style belong to the current video; the power switch applies to all YouTube tabs. The interface is in English.
 
-## Для разработчика и агента
+Works with available manual, automatic and translated tracks. YouTube internals may change; Shorts, embedded players and live streams are unsupported. [Usage and limitations →](docs/USAGE.md)
+
+## Develop or reproduce
 
 ```sh
 npm test
 python tools/package.py
 ```
 
-Для этих команд достаточно Node.js 22+ и Python 3.12+, установка npm-пакетов не требуется. Playwright нужен только для [браузерных проверок](CONTRIBUTING.md).
+These commands need Node.js 22+ and Python 3.12+, without installing npm packages. Playwright is a development dependency for browser checks.
 
-- [OPEN PROMPT](OPEN_PROMPT.md) — задание, чтобы воспроизвести проект агентом с нуля.
-- [Разработка](CONTRIBUTING.md) · [Архитектура](docs/ARCHITECTURE.md) · [Безопасность](docs/SECURITY.md)
-- [Проверки и их границы](docs/TESTING.md) · [История изменений](CHANGELOG.md) · [MIT](LICENSE)
-- [Внутренний аудит безопасности](docs/SECURITY_AUDIT_2026-10-29.md) · [Сообщить об уязвимости](SECURITY.md)
+- [OPEN PROMPT](OPEN_PROMPT.md): an agent task for reproducing the project's functionality and architecture.
+- [Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md)
+- [Tests and their limits](docs/TESTING.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
+- [Internal audit](docs/SECURITY_AUDIT_2026-10-29.md) · [Report a vulnerability](SECURITY.md)
+- [Chrome Web Store submission kit](store/SUBMISSION.md): listing text, artwork, privacy answers and publisher steps.
 
-Содержимое `extension/` готово к Load unpacked; `dist/` генерируется упаковщиком и не хранится в Git. Локальные исследования и снимки находятся в игнорируемой `.local/`.
+`extension/` is ready for Load unpacked. Generated packages live in ignored `dist/`; local research, profiles and screenshots live in ignored `.local/`.

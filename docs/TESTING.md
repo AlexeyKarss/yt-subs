@@ -1,69 +1,69 @@
-# Проверки и границы результата
+# Testing and limits of the result
 
-Версия расширения: **1.3.1**. Проверка после внутреннего аудита: **29 октября 2026 года**.
+**English** · [Русский](TESTING.ru.md)
 
-- **36 модульных проверок** — чистая логика, MAIN-мост и service worker.
-- **33 браузерных сценария** — настоящий headless Chrome/Chromium с синтетическим плеером.
-- Отдельные целевые security-тесты и **10 браузерных сценариев безопасности**, включая настоящий isolated world через CDP.
-- **300 000 случаев фаззинга JSON/состояния**, три зерна по 100 000, и **3000 XML-мутаций** в браузере.
-- **3 проверки упаковки**: точный состав, SHA-256, воспроизводимость и отказ при посторонних файлах/каталогах.
+Extension version: **1.3.2**. Internal audit: October 29, 2026; store preparation and real installed-MV3 verification: December 2–3, 2026.
 
-## Воспроизвести
+- 36 unit checks for pure logic, the MAIN bridge and worker.
+- 25 security checks, including repeated bridge tests, context validation and trusted popup-in-tab handling.
+- 33 ordinary browser scenarios and 10 browser security scenarios, including 3,000 XML mutations and a real CDP isolated world.
+- 8 scenarios using an actually installed MV3 extension and real Chrome APIs/CSP/storage restrictions in a separate profile.
+- 4 packaging tests for allowlist, hashes, reproducibility, unexpected/nested files and malformed PNGs.
+- Default fuzzing: 30,000 cases; the extended audit run used 300,000 cases across three fixed seeds.
+
+## Reproduce
 
 ```sh
 npm test
 npm run test:security
 npm run test:fuzz
 npm run test:package
-python tools/package.py
+npm run package
 npm ci --ignore-scripts
-npx playwright install chromium
+npx playwright install --with-deps chromium --no-shell
 npm run test:browser
 npm run test:security:browser
+npm run test:extension
+npm run store:assets
+npm run store:prepare
 npm audit --audit-level=low
 ```
 
-Подробности окружения и альтернативный установленный браузер — в [CONTRIBUTING.md](../CONTRIBUTING.md).
+See [Contributing](../CONTRIBUTING.md) for runtime overrides. Full Chromium is used by all browser suites; installed-extension tests require its persistent context rather than a personal Chrome profile.
 
-По умолчанию `test:fuzz` выполняет 30 000 случаев (три зерна по 10 000). Для расширенного прогона задайте `YSS_FUZZ_CASES=100000`: в PowerShell `$env:YSS_FUZZ_CASES='100000'`, затем `npm run test:fuzz`; в POSIX `YSS_FUZZ_CASES=100000 npm run test:fuzz`. Зерна: 367127, 3735928559, 305419896. При сбое выводятся зерно, номер итерации и состояние генератора. Для отдельного воспроизведения запустите `node tests/fuzz-worker.cjs` с `YSS_FUZZ_SEED` и тем же числом случаев. Каждый дочерний процесс имеет предел 256 MiB V8 heap и 40 секунд; wrapper ограничен 130 секундами. XML/DOM проверяются отдельным браузерным скриптом с общим дедлайном 90 секунд. Это структурный/мутационный фаззинг, без обратной связи по покрытию инструкций.
+Set YSS_FUZZ_CASES=100000 for 300,000 cases (three seeds). PowerShell: `$env:YSS_FUZZ_CASES='100000'`; POSIX: `YSS_FUZZ_CASES=100000 npm run test:fuzz`. Seeds are 367127, 3735928559 and 305419896. Failures print seed/iteration/state. Run fuzz-worker.cjs with YSS_FUZZ_SEED and the same count to reproduce one sequence. Each child has a 256 MiB V8 heap and 40-second wall deadline; the wrapper has 130 seconds. These are test-process limits, not extension runtime caps. This is structure-aware/mutation fuzzing, not coverage-guided fuzzing. Browser XML/security and installed-extension scripts have their own bounded deadlines.
 
-Снимки и `browser-results.json` генерируются в **`.local/artifacts/`**, игнорируются Git и не входят в публичный репозиторий. ZIP и инвентарь SHA-256 находятся в игнорируемой `dist/`.
+Generated results and raw screenshots are in ignored `.local/artifacts/`; browser profiles are under `.local/installed-profiles/`. Store artwork is intentionally committed; ZIPs and submission kits remain in ignored dist/.
 
-## Что проверяется
+## Coverage
 
-| Область | Сценарии |
+| Area | Scenarios |
 |---|---|
-| Ввод и арифметика | Знаки +/−, точка/запятая, дроби, научная запись, отсутствие предела ±600, конечность и защита от переполнения |
-| Тайминги | currentTime − offset, границы интервалов, seek, повторное время на паузе, playbackRate и смена смещения с середины |
-| Клавиши и OSD | Z/X, шаг 5/0,5/0,1, быстрые нажатия, игнорирование удержания, модификаторов и редактируемых полей; одна исчезающая плашка |
-| Captions | JSON3, tOffsetMs, aAppend, окна, XML, ранний ответ до выбранной дорожки, binary XHR, смена языка и перевода, CC, отказ загрузки |
-| Текст и popup | 303 реплики, загрузка при нуле, прокрутка без сброса, поиск/подсветка, название дорожки, текущий фрагмент, два нажатия без seek, устаревший выбор и реклама |
-| Память | Только 10 ненулевых ID, порядок применения, сброс, шаг при нуле, миграция, 20 конкурентных записей, ошибки storage |
-| Вкладки | Отдельные параметры для разных и одинакового ролика, восстановление при новом открытии, SPA и reload |
-| Выключение | Пустая регистрация при off-старте, очистка DOM/CSS/namespaces, возврат fetch/XHR, отсутствие новых запросов, чистые новые/reload страницы, включение без дублей |
-| Стиль YT | Default-off без чтения геометрии; font/color/background/opacity/shadow/padding; позиция; fullscreen; кэш при разрыве native cue; исключение чтения → прежний вид; восстановление и выключение |
-| Безопасность | HTML-подобная реплика остаётся текстом; только нужные hosts и permissions; чужие запросы не перехватываются; произвольный URL из сообщения не используется |
+| Input/time | Signs, comma/decimal/scientific input, no artificial ceiling, overflow, exact boundaries, pause/seek/rate changes |
+| Keyboard | Z/X, fractional/rapid edits, held/modifier/editable/shadow/ARIA exclusions, synthetic-event rejection, fullscreen OSD |
+| Caption data | JSON3, progressive/append windows, XML, early/binary responses, language/translation, CC, request failures |
+| Transcript | Scroll/search/highlights, original times, active row, two clicks without seek, revision invalidation, ads |
+| Persistence | Ten nonzero IDs, MRU restore/eviction, zero removal, session-only zero settings, migration, concurrent writes/failures |
+| Lifetime | SPA, reload, independent tabs, no scripts while off, cleanup/reconnection without duplicates |
+| Appearance | Default off, fixed whitelist, position/font/color/background/opacity/shadow/padding, fullscreen, cache and error fallback |
+| Security | XSS payloads remain inert, no unrelated requests, spoofed contexts/messages, prototype keys, XML declarations, resource limits/floods |
+| Installed MV3 | Real manifest/worker/sender metadata, storage denial to content, CSP without debugger bypass, real track capture/commands and power cleanup |
+| Store package | Versions, description lengths, icon paths/dimensions, RGB screenshots/promos, exact files and SHA-256 |
 
-## Что стенд не доказывает
+## CI evidence and limitations
 
-Браузер открывает синтетические страницы с DOM плеера, предоставленными методами YouTube и искусственным медиавременем. Все HTTP-ответы, включая timedtext, обслуживает тест. Реальный background.js исполняется в VM через адаптер Chrome API; память общая для страниц и переживает reload.
+The first repository commit `31bc9db` passed [Checks](https://github.com/AlexeyKarss/yt-subs/actions/runs/46956410007) and [CodeQL security-extended](https://github.com/AlexeyKarss/yt-subs/actions/runs/46956409873). The current result is on [Actions](https://github.com/AlexeyKarss/yt-subs/actions). Checks run on PRs/main pushes; weekly fuzzing uses 300,000 cases. npm audit finds known advisories, not every vulnerability. See the [historical internal audit](SECURITY_AUDIT_2026-10-29.md).
 
-Это не установка расширения в обычный профиль: UI выдачи разрешений, загрузка manifest, настоящие Chrome MessageSender и динамическая регистрация самим Chrome в этом стенде не проверяются. Отдельный security-browser.cjs проверяет настоящую изоляцию JS-миров через CDP, оставляя Chrome API адаптерными; popup работает в синтетическом origin. Вычисление по заданному currentTime также не является измерением точности живой аудиодорожки.
+Ordinary fixtures use controlled HTTP/media time and adapted Chrome APIs. The security fixture adds real isolated-world execution. The installed suite loads genuine MV3/Chrome APIs with original generated WebM media and routed YouTube responses; no personal profile or account is imported. None of these proves current compatibility with every live YouTube video/track/account, store permission prompts or publisher/payment flows.
 
-Ранняя версия 1.0.1 отдельно проверялась с обычной английской дорожкой на живом YouTube. При разработке 1.3.0 также прочитаны реальные DOM-селекторы, оформление и геометрия штатных captions. Из этого нельзя делать вывод об испытании всех новых функций, живых ASR/переводов, всех аккаунтов или перезапуска браузера с реальным storage.
+Version 1.0.1 was separately live-tested with an ordinary en-GB track; native selectors/styles were inspected during 1.3.0 development. A fresh anonymous attempt at the original video reached YouTube's sign-in/bot-check gate, so live playback/track verification remains a publisher step. Do not treat demo screenshots as a successful live-service test.
 
-2 декабря 2026 года первый коммит `31bc9db` прошёл [GitHub Checks](https://github.com/AlexeyKarss/yt-subs/actions/runs/46956410007): модульные/security-проверки, 30 000 случаев фаззинга, упаковку, npm audit и оба браузерных стенда на Ubuntu. Это дополнительный прогон к локальному аудиту 29 октября, где JSON-фаззинг выполнялся на 300 000 случаях.
+## Live smoke test before submission
 
-Отдельный [CodeQL security-extended](https://github.com/AlexeyKarss/yt-subs/actions/runs/46956409873) для extension/ также прошёл; открытых code-scanning alerts после первого анализа нет. CI и CodeQL запускаются также раз в неделю. npm audit в первом GitHub-прогоне завершился успешно. Дальнейший статус виден на [странице Actions](https://github.com/AlexeyKarss/yt-subs/actions). [Исторический отчёт аудита и остаточные риски](SECURITY_AUDIT_2026-10-29.md).
-
-## Ручной чек-лист живого YouTube
-
-1. Load unpacked → обновить вкладку → включить CC. Сверить реальную реплику при +60, −60 и дробном смещении.
-2. Проверить обычную дорожку, ASR и автоматический перевод: смена языка должна сбрасывать старый текст.
-3. Проверить Z/X, поиск/комментарии, удержание, OSD и fullscreen, паузу, seek, 0,5×/2× и рекламу.
-4. Проверить поиск текста и два нажатия на реплику: первое только выделяет, второе меняет offset без перемотки.
-5. A = −30 / шаг 5, B = +10 / шаг 1; соседние вкладки независимы. Новое открытие и SPA восстанавливают запись. Сброс исключает её из памяти; одиннадцатая запись вытесняет самую старую.
-6. Выключить расширение из popup: штатный вывод и управление работают, на новой вкладке нет внедрения. Включить обратно и проверить отсутствие двойных горячих клавиш.
-7. Включить «Стиль YT», изменить настройки native текста/фона/размера и режим плеера. Выключение должно вернуть старый вид. При недоступном образце должен оставаться рабочий fallback.
-
-Не отмечайте этот ручной чек-лист выполненным только по результатам автоматического стенда.
+1. Reload the installed extension and a normal YouTube video, enable CC, and compare +5, -5 and fractional offsets.
+2. Try a manual track, automatic captions and an available translation; switching language must invalidate old text/selection.
+3. Check Z/X outside inputs, held keys, comments/search, fullscreen, pause, seek, playback rate and ads.
+4. Search the transcript: first click selects/asks, second aligns without seeking.
+5. Give two videos different offsets/steps; verify independent tabs, SPA/reopen restore, reset removal and eviction after eleven nonzero entries.
+6. Switch off, reload/open a tab and confirm standard site behavior; on must restore without duplicate handlers.
+7. Try YT style and native appearance changes; missing/error samples must fall back while captions remain usable.

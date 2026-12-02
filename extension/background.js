@@ -31,7 +31,7 @@ async function cleanTab(tabId) {
   await chrome.scripting.executeScript({target: {tabId, frameIds: [0]}, world: "MAIN", func: () => window.__YSSPage?.dispose()});
 }
 async function setPower(value) {
-  if (typeof value !== "boolean") throw new Error("Некорректное состояние переключателя.");
+  if (typeof value !== "boolean") throw new Error("Invalid switch state.");
   if (value === enabled) { if (value) await register(); else await unregister(); return; }
   await chrome.storage.local.set({enabled: value}); enabled = value;
   if (enabled) await register(); else await unregister();
@@ -39,7 +39,7 @@ async function setPower(value) {
   const results = await Promise.allSettled(tabs.map(tab => enabled ? inject(tab.id) : cleanTab(tab.id)));
   // Tabs may navigate or close during cleanup; no script remains registered while off.
   const failed = results.filter(result => result.status === "rejected");
-  if (failed.length) return "Некоторые вкладки изменились. При необходимости обновите их.";
+  if (failed.length) return "Some tabs changed. Reload them if needed.";
 }
 let powerQueue = (async () => {
   // Otherwise a compromised content script could bypass message validation via storage.local.
@@ -50,7 +50,8 @@ let powerQueue = (async () => {
 })();
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
   if (sender.id !== chrome.runtime.id || !["power:get", "power:set", "settings:load", "settings:save"].includes(request?.type)) return;
-  const popup = !sender.tab && sender.url === `chrome-extension://${chrome.runtime.id}/popup.html`;
+  const popupOrigin = `chrome-extension://${chrome.runtime.id}`;
+  const popup = sender.origin === popupOrigin && sender.url === `${popupOrigin}/popup.html`;
   let page = false;
   try { page = sender.tab && sender.frameId === 0 && matches.some(pattern => new URL(sender.url).origin + "/*" === pattern); } catch {}
   if (!popup && !page) return;

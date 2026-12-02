@@ -1,61 +1,56 @@
-# Внутренний аудит безопасности — 29 октября 2026
+# Internal security audit — October 29, 2026
 
-Объект: YouTube Subtitle Sync, исходная версия 1.3.0 → исправленная версия 1.3.1. Аудит выполнен в рамках разработки тем же агентом, который меняет код. Независимое ревью не проводилось. Ниже отдельно перечислены воспроизведённые проблемы, превентивное усиление и границы результата.
+**English** · [Русский](SECURITY_AUDIT_2026-10-29.ru.md)
 
-## Область и модель угроз
+Historical scope: YouTube Subtitle Sync 1.3.0 → fixed version 1.3.1. The audit was performed during development by the same agent editing the code; no independent review/certification is claimed. Later 1.3.2 installed-MV3 checks are documented separately in [TESTING.md](TESTING.md); they do not retroactively change this report's scope.
 
-Проверены все файлы extension/, упаковщик, manifest, публичные Git-кандидаты, lockfile и конфигурация CI. Недоверенными считаются текст/метаданные captions, JSON/XML, postMessage, DOM и стили YouTube, параметры сообщений и повреждённое локальное хранилище. Отдельно проверена ситуация скомпрометированного контентного скрипта при сохранении доверия к worker.
+## Scope and threat model
 
-Цели: не исполнять текст как код/HTML, не раскрывать привилегии worker странице, не выполнять произвольные запросы, ограничить работу и промежуточную память, сохранить fallback и очистку. Сама страница уже умеет исполнять произвольный JavaScript в своём мире; гарантировать доступность вкладки при враждебном JavaScript страницы невозможно.
+All installable JS/HTML/CSS/manifest, packaging, public Git candidates, lockfile and CI were reviewed. Captions/metadata, JSON/XML, postMessage, YouTube DOM/styles, messages and damaged storage are untrusted. The boundary of a compromised content script with a still-trusted worker was considered separately.
 
-## Находки и исправления
+Goals were to prevent caption code/HTML execution, page access to worker privileges/arbitrary requests, excessive work/intermediate memory, and cleanup/fallback failures. A malicious page already executes arbitrary JavaScript in its own world, so absolute availability of that tab cannot be guaranteed.
 
-| ID | Оценка | Наблюдение до исправления | Исправление и проверка |
+## Findings and changes
+
+| ID | Assessment | Before | Fix / evidence |
 |---|---|---|---|
-| AUD-01 | Средняя, доступность | JSON3 с тысячами постепенно растущих префиксов создавал намного больше текста, чем содержал исходный ответ; ограничение числа cues не ограничивало сумму строк | Совокупный бюджет текста, сегментов, строк и окон. Маленький вход, превышающий бюджет промежуточных строк, отклоняется в security.test.cjs |
-| AUD-02 | Средняя, доступность | Без Content-Length clone().text() читал ответ целиком; параллельные наблюдения не имели общего лимита | Потоковый подсчёт распакованных байтов, отмена после 8 MiB, два читателя, 12 секунд, отмена при dispose. Тесты неизвестной длины, UTF-8 по одному байту, превышения и параллелизма |
-| AUD-03 | Низкая, доступность | Произвольный объект diagnostic сериализовался до усечения; циклическое значение/BigInt вызывали исключение обработчика | Из страницы больше не сериализуются произвольные объекты. Браузерная проверка циклов/BigInt и отсутствия необработанных ошибок |
-| AUD-04 | Средняя при уже скомпрометированном контентном скрипте; усиление границы | Проверка sender.id не разделяла popup и контентные скрипты; storage.local также был напрямую доступен контентному скрипту | TRUSTED_CONTEXTS для local storage до миграции/регистрации; контекст/URL/верхний фрейм, power только popup, настройки контентного скрипта только для своего видео. Тесты конфигурации доступа, чужого ID, фрейма, origin и другого video ID; фактическое применение уровня доступа Chrome в установленном расширении не испытывалось |
-| AUD-05 | Усиление защиты | Отсутствовал явный запрет DTD/ENTITY и пределов структуры XML; exploit XXE в Chromium не был установлен | Запрет деклараций до DOMParser, ограничения глубины/узлов/реплик и вложенных captions; тесты XXE, сущностей, CDATA, stylesheet PI и XInclude без запросов |
-| AUD-06 | Низкая/средняя, доступность | Поток сообщений мог многократно запускать парсер; короткий поисковый запрос создавал много mark-узлов | До 20 сообщений/сек, объединение разбора за 500 мс, бюджет 5000 mark, задержка поиска 120 мс. Проверены flood, слишком большое тело и поздние сообщения после выключения |
-| AUD-07 | Усиление поставки | Упаковщик включал любой файл внутри extension/ | Точный список файлов, запрет ссылок/каталогов, воспроизводимый ZIP и проверка содержимого/хешей. Лишний .env/token.key/debug.json/backup.js останавливает сборку |
-| AUD-08 | Низкая, целостность настроек | JavaScript страницы мог dispatchEvent искусственный KeyX; в настоящем isolated world воспроизведена запись offset 1 → 1.5 через доверенный обработчик горячих клавиш | onKey требует event.isTrusted. Security-browser проверяет отсутствие записи при поддельном вводе; обычные реальные клавиши проверяются браузерным регрессом. Дополнительно мосты отбрасывают синтетические MessageEvent до чтения произвольных getter. Текст субтитров сам по себе JavaScript не исполняет |
+| AUD-01 | Medium, availability | Small progressive JSON3 prefixes could retain far more text than the input size | Aggregate text, segment, row/window budgets; a small amplification input is rejected |
+| AUD-02 | Medium, availability | clone().text() could buffer unknown-length bodies, without a shared reader limit | Streaming byte cap, cancellation after 8 MiB, two readers, 12 seconds; UTF-8/oversize/concurrency/timeout tests |
+| AUD-03 | Low, availability | Arbitrary diagnostic objects were serialized before truncation; cycles/BigInt threw | Do not serialize page-owned objects; browser cyclic/BigInt regression |
+| AUD-04 | Medium given an already compromised content script; boundary hardening | Own sender.id did not separate contexts; content could directly access local storage | TRUSTED_CONTEXTS, sender scope, popup-only power and current-video settings. Tests covered API configuration and sender rejection; actual installed enforcement was outside this historical audit |
+| AUD-05 | Defense in depth | No explicit DTD/ENTITY or XML structure caps; a Chromium XXE exploit was not established | Reject declarations before parsing, bound depth/nodes/rows and forbid nested captions; XXE/CDATA/PI/XInclude browser corpus without requests |
+| AUD-06 | Low/medium, availability | Repeated messages reran parsers and short search terms created many marks | Message/parse throttling, coalescing, 5,000 marks and 120 ms debounce; flood/late/oversize tests |
+| AUD-07 | Supply-chain hardening | Packaging included every file under extension/ | Exact allowlist, reject links/directories/unexpected secrets, reproducible ZIP and hashes |
+| AUD-08 | Low, settings integrity | Page dispatchEvent of KeyX reproduced offset 1 → 1.5 in a real isolated world | Require isTrusted for shortcuts and reject synthetic MessageEvent before getters; ordinary browser input remains tested |
 
-В процессе исправлений фаззинг нашёл регрессию новой оптимизации: неупорядоченные tOffsetMs могли создавать пересекающиеся префиксы одного окна, для которых поиск только последнего фрагмента давал неверный результат. Такие события теперь явно отклоняются; минимальный пример закреплён тестом. Это находка в разрабатываемом исправлении, а не подтверждённая эксплуатация исходной версии.
+Fuzzing also found a regression in the new active-cue optimization: unordered tOffsetMs could leave overlapping same-window prefixes. Such events are now rejected and a small case is retained as a regression. This was found during development of the fix, not established exploitation of the original release.
 
-Существующие безопасные вставки текста сохранены. В исследованных путях не найден способ исполнить код из captions. Это вывод по рассмотренным путям и выполненным тестам, а не доказательство отсутствия всех возможных уязвимостей.
+Existing safe text sinks were preserved. No caption-code execution path was found in the reviewed paths/tests; this is not a proof of absence of every possible vulnerability.
 
-## Выполненная проверка
+## Executed verification
 
-- Модульные тесты логики, MAIN-моста и worker; целевые регрессии безопасности, включая prototype keys, типы ID, интервалы, лимиты и недоверенных отправителей.
-- 33 сценария обычного браузерного регресса: тайминги, поиск, память, вкладки, оформление, fullscreen, очистка и fallback.
-- 10 отдельных сценариев безопасности в Chrome 156.0.8078.48. Для взаимодействия страницы с content.js создан настоящий isolated world через CDP; Chrome API адаптированы тестом. Popup проверен в синтетическом origin, а не установлен как настоящий extension page.
-- 300 000 воспроизводимых структурных/мутационных случаев JSON/состояния: три зерна по 100 000. Принято 175 377, контролируемо отклонено 124 623. Два расширенных прогона заняли около 33 и 52 секунд при разной параллельной нагрузке. Каждый дочерний процесс ограничен 256 MiB V8 heap и 40 секундами; это предел тестового процесса, не runtime-лимит расширения.
-- 3000 XML-мутаций в браузере плюс фиксированный корпус атак. Инварианты: корректное принятие/контролируемый отказ, конечные интервалы, отсутствие исполнения/активных элементов/сторонних запросов.
-- Проверки ZIP: точный состав, SHA-256, одинаковые байты при повторной сборке и отказ при посторонних файлах. Все проверки выполняются на временной копии, без изменения установленной папки.
-- npm audit по текущему lockfile: 0 известных advisory на дату проверки, включая dev/optional зависимости. Это не гарантия безопасности зависимостей.
-- Ручной просмотр каждого устанавливаемого файла. Дополнительные автоматические проверки запрещённых sink/API, разрешений и распространённых форматов секретов в публичных Git-кандидатах.
+- Logic, MAIN bridge and worker unit tests plus targeted trust/resource/prototype regressions.
+- 33 ordinary browser scenarios covering timing, transcript, tabs, storage, appearance, fullscreen and cleanup.
+- 10 browser security scenarios in Chrome 156.0.8078.48. CDP created a real isolated world; Chrome APIs remained adapted and popup used a synthetic origin.
+- 300,000 seeded JSON/state cases: three seeds × 100,000, accepting 175,377 and controllably rejecting 124,623. Two extended runs took approximately 33 and 52 seconds under different load. Each child had 256 MiB V8 heap and a 40-second deadline; this is not a total-process/runtime memory guarantee.
+- 3,000 browser XML mutations plus fixed attack payloads. Invariants included finite intervals, controlled rejection, no active HTML/code/unrelated requests.
+- ZIP allowlist, SHA-256, byte reproducibility and rejection of unexpected files/directories, tested on temporary copies.
+- npm audit reported zero known advisories for the then-current lockfile, including development/optional dependencies.
+- Manual review of every installable file, supplemented by common-secret and forbidden-API/permission checks.
 
-Node.js 24.14.1, Python 3.13, Windows. Обычный браузерный стенд использует реальные движки DOM/CSS и реальный background.js с адаптером Chrome API. Результаты локальных прогонов хранятся в игнорируемой .local/artifacts/. Команды воспроизведения — [TESTING.md](TESTING.md).
+Environment: Node.js 24.14.1, Python 3.13, Windows. Raw results are in ignored .local/artifacts/. Commands and updated evidence are in [TESTING.md](TESTING.md).
 
-## Что подготовлено, но ещё не исполнено на GitHub
+## Prepared at audit time, not yet executed then
 
-CI: быстрый фаззинг на push/PR, 300 000 случаев по недельному расписанию, npm audit, браузерные и ZIP-проверки. Actions закреплены на SHA, npm lifecycle-скрипты отключены. Отдельно подготовлен CodeQL security-extended для extension/, Dependabot для npm и Actions, политика приватного сообщения об уязвимостях. Доступность CodeQL зависит от типа и настроек репозитория. GitHub CI и CodeQL не запускались локально и не объявляются пройденными.
+CI, npm audit, quick/weekly extended fuzzing, browser/package checks, SHA-pinned Actions, disabled npm lifecycle scripts, Dependabot, private-reporting policy and CodeQL security-extended were prepared. GitHub CI/CodeQL had not yet run at the audit date. Their later successful runs are linked in TESTING.md; no local CodeQL run was claimed.
 
-## Остаточные риски и пределы
+## Residual limitations
 
-1. postMessage не аутентифицирует JavaScript того же origin. Он может подменять текст/состояние/оформление и останавливать мост; привилегированные команды через этот канал не предоставляются.
-2. Парсеры JSON/XML синхронны. Ограничение входа снижает риск, но не даёт строгого лимита CPU/общей памяти вкладки. XML DOM появляется до проверки глубины; native XHR и tee-буферы браузера также существуют независимо от наших лимитов.
-3. Чрезмерно сложная корректная дорожка может быть отклонена. Тогда остаётся native rendering. Ограничение подсветки не ограничивает поиск по тексту.
-4. Нет проверки установленного MV3-расширения в отдельном настоящем профиле в этом аудите; dynamic registration, реальные MessageSender и CSP оцениваются по коду и контрактам API, с адаптерными тестами. Нет нового прогона на живом YouTube, всех версиях Chrome/ОС или независимого пентеста.
-5. Фаззинг не является исчерпывающим; проверка интервалов использует сравнительный старый алгоритм, поэтому общая ошибка обоих алгоритмов может остаться незамеченной. Heap-лимит V8 не является лимитом всей памяти дочернего процесса.
-6. Компрометация издателя, GitHub, ОС, браузера или другого расширения не покрывается. Перед публичным релизом полезно независимое ревью и включение GitHub private vulnerability reporting/secret protection владельцем.
+1. Same-origin postMessage is not authentication against page JavaScript. Captions/state/styles can be forged and the MAIN bridge can be stopped; privileged commands are not exposed through it.
+2. JSON/XML parsing is synchronous. Input caps reduce risk without strict tab CPU/memory guarantees. XML DOM is built before depth checks; native XHR and browser tee buffers exist independently.
+3. Unusually complex valid tracks can be rejected, leaving native captions. Highlight caps do not limit searching the full received text.
+4. Actual MV3 installation, native MessageSender/registration/CSP enforcement, live YouTube across accounts/OS versions and independent penetration testing were outside this historical audit. See later installed tests separately.
+5. Fuzzing is not exhaustive. Comparing against the old interval algorithm can miss a shared bug; V8 heap is not total process memory.
+6. Publisher/GitHub/OS/browser/other-extension compromise is outside scope. Independent review and publisher account protection remain valuable.
 
-## Основания решений
-
-- [Chrome: Stay secure](https://developer.chrome.com/docs/extensions/develop/security-privacy/stay-secure): недоверенные контентные скрипты, проверка сообщений и минимальные привилегии.
-- [Chrome: Storage API](https://developer.chrome.com/docs/extensions/reference/api/storage): setAccessLevel и TRUSTED_CONTEXTS для ограничения прямого доступа контентных скриптов.
-- [MDN: Response.clone](https://developer.mozilla.org/en-US/docs/Web/API/Response/clone): tee-буферы и отсутствие общего ограничения очереди браузера.
-- [OWASP: XML External Entity Prevention](https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html): отказ от ненужных DTD.
-- [GitHub: Secure use](https://docs.github.com/en/actions/reference/security/secure-use): закрепление Actions на полных SHA.
-- [GitHub: CodeQL JavaScript queries](https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-queries/javascript-typescript-built-in-queries): набор security-extended и условия доступности.
+References: [Chrome security guidance](https://developer.chrome.com/docs/extensions/develop/security-privacy/stay-secure), [Storage API](https://developer.chrome.com/docs/extensions/reference/api/storage), [Response.clone tee behavior](https://developer.mozilla.org/en-US/docs/Web/API/Response/clone), [OWASP XXE prevention](https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html), [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use), [CodeQL JavaScript queries](https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-queries/javascript-typescript-built-in-queries).

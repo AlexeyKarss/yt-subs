@@ -1,56 +1,65 @@
-# Разработка
+# Contributing
 
-Расширение не требует сборки. Редактируйте `extension/`, нажимайте ↻ на `chrome://extensions`, затем обновляйте открытые страницы YouTube. Требования к поведению находятся в [OPEN_PROMPT.md](OPEN_PROMPT.md), инструкции пользователя — в [docs/USAGE.md](docs/USAGE.md).
+**English** · [Русский](CONTRIBUTING.ru.md)
 
-## Структура
+No extension build is required. Edit `extension/`, reload it on `chrome://extensions`, then reload YouTube tabs. See [OPEN_PROMPT.md](OPEN_PROMPT.md) for requirements and [USAGE.md](docs/USAGE.md) for behavior.
+
+## Layout
 
 ```text
-extension/       # Только устанавливаемое расширение
-tests/           # Логика, мост, worker и браузерный стенд
-tools/           # Упаковка ZIP и SHA-256
-docs/            # Использование, архитектура, безопасность, проверки, исследование
-.github/         # CI и шаблон ошибки
-.local/          # Локальные исходные материалы и результаты, не в Git
-dist/            # Сгенерированный ZIP и хеши, не в Git
+extension/       Installable extension only
+assets/          Original SVG icon source
+tests/           Logic, bridge, worker and browser checks
+tools/           Packaging and store-material generators
+docs/            Usage, architecture, security and static public pages
+store/           Store listing, screenshots and submission instructions
+.github/         CI, Dependabot and contribution templates
+.local/          Ignored research, profiles and diagnostics
+dist/            Ignored generated packages and submission kit
 ```
 
-Корневой LICENSE — единственный исходник лицензии; упаковщик добавляет его в ZIP. Папка `extension/` остаётся по постоянному пути, чтобы не ломать Load unpacked.
+The root LICENSE is the canonical license; the packager includes it in the extension ZIP. Keep the `extension/` path stable for existing unpacked installations.
 
-## Быстрые проверки
+## Checks
 
-Нужны Node.js 22+ и Python 3.12+. Здесь нет runtime-зависимостей:
+Node.js 22+ and Python 3.12+ are required. The extension has no runtime dependencies.
 
 ```sh
 npm test
 npm run test:security
 npm run test:fuzz
 npm run test:package
-python tools/package.py
+npm run package
 ```
 
-Результат упаковки: `dist/youtube-subtitle-sync.zip` и `dist/SHA256.json`. В ZIP попадают файлы расширения и MIT-лицензия; тесты, исследовательские копии и локальные снимки не включаются.
-
-## Браузерный стенд
+For browser checks:
 
 ```sh
 npm ci --ignore-scripts
-npx playwright install chromium
+npx playwright install --with-deps chromium --no-shell
 npm run test:browser
 npm run test:security:browser
+npm run test:extension
 ```
 
-На Linux для установки системных библиотек браузера можно использовать `npx playwright install --with-deps chromium`, как в CI. По умолчанию запускается Chromium из Playwright. Чтобы использовать установленный Chrome, укажите его исполняемый файл в переменной `YSS_CHROME`. Если Playwright уже предоставлен внешним runtime, `YSS_NODE_MODULES` может указывать на его каталог `node_modules`; локальная npm-установка обычно предпочтительнее.
+All browser suites use the full Playwright Chromium channel. `YSS_CHROME` can override the ordinary fixture browser; `YSS_CHROMIUM` can override the installed-extension browser. `YSS_NODE_MODULES` may point to a supplied node_modules directory. `PLAYWRIGHT_BROWSERS_PATH` may select a browser cache.
 
-Скриншоты и JSON результатов пишутся в `.local/artifacts/`. Стенд использует настоящий браузер, синтетический плеер, искусственные ответы captions и адаптер Chrome API для реального `background.js`. Он не заменяет ручную проверку установленного расширения на живом YouTube. Не объявляйте Load unpacked, живые дорожки или перезапуск браузера проверенными, если этого не делали.
+Results are written to `.local/artifacts/`. Ordinary fixtures adapt Chrome APIs. `test:extension` loads the real MV3 extension in a separate persistent Chromium profile and checks actual APIs, sender metadata, storage restrictions and CSP. It does not use your personal profile. Controlled player responses do not replace testing the current live YouTube service.
 
-## Изменения и отчёты об ошибках
+## Store materials
 
-- Сохраняйте vanilla JS, минимальные разрешения и отсутствие сетевых сервисов. Playwright — только dev-зависимость.
-- Проверяйте поведение, которое меняете: тайминги, навигацию, независимость вкладок, очистку при выключении, память десяти видео и fallback оформления.
-- Не переносите неподтверждённые данные страницы в HTML, CSS целиком или исполняемый код.
-- Обновляйте документацию вместе с изменением поведения. Версии в manifest и package.json должны совпадать.
-- В отчёте укажите версию Chrome и расширения, публичный video ID, выбранную дорожку и шаги воспроизведения. Не публикуйте cookies, авторизационные заголовки, подписанные timedtext URL, токены и снимки личных страниц.
+`assets/icon.svg` is original artwork. Run `npm run store:assets -- --icons-only` to generate extension PNGs. Run `test:extension` before `npm run store:assets` to capture the real popup with original demo media. `npm run store:prepare` validates dimensions, versions and manifest paths, generates public HTML from [PRIVACY.md](PRIVACY.md), and assembles `dist/chrome-web-store-submission.zip`.
 
-GitHub Actions запускает модульные/security-проверки, фаззинг, npm audit, упаковку и браузерные стенды; по недельному расписанию фаззинг расширяется до 300 000 случаев. Отдельный CodeQL workflow выполняет security-extended анализ устанавливаемого JS. Проверки имеют contents:read; только CodeQL job получает security-events:write для отчётов. CI не публикует расширение. Actions закреплены на полных SHA, обновления предлагает Dependabot. Текущий результат — на [странице Actions](https://github.com/AlexeyKarss/yt-subs/actions). Методика и границы находятся в [docs/TESTING.md](docs/TESTING.md), сообщение об уязвимости — в [SECURITY.md](SECURITY.md).
+Artwork and public HTML are committed; raw captures, browser profiles and final ZIPs are ignored. English is the default UI, documentation and listing language; preserve Russian document alternatives and the bilingual policy.
 
-Изменения основной ветки проходят через pull request: обязательны unit-and-package, browser-fixture и analyze (CodeQL), разрешено только squash-слияние. Дополнительное подтверждение другим человеком не требуется, чтобы единственный сопровождающий мог принимать собственные PR. Force push и удаление main запрещены.
+## Changes and reports
+
+- Keep vanilla JavaScript, minimal permissions and no developer-operated network services.
+- Validate timing, navigation, independent tabs, power cleanup, ten-video memory and appearance fallback as appropriate.
+- Never interpret page data as HTML, executable code or arbitrary CSS.
+- Keep manifest, package.json, package-lock.json and store listing versions consistent.
+- Include Chrome/extension versions, public video ID, track and reproduction steps in a bug report. Do not publish cookies, authorization headers, signed timedtext URLs, tokens or private-page screenshots.
+
+Changes to `main` go through PRs. `unit-and-package`, `browser-fixture` and `analyze` are required; squash merging is enabled. No second person's approval is required for the sole maintainer. Force pushing and deleting main are disabled.
+
+CI runs on PRs and main pushes, with obsolete runs cancelled. Weekly runs expand fuzzing to 300,000 cases. CodeQL uses security-extended; only its job receives security-events:write. Other jobs have contents:read; Actions are pinned to full SHAs. Dependabot proposes updates. See [Actions](https://github.com/AlexeyKarss/yt-subs/actions), [TESTING.md](docs/TESTING.md) and [SECURITY.md](SECURITY.md).

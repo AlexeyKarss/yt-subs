@@ -1,47 +1,48 @@
-# Архитектура
+# Architecture
 
-В 1.3.1 после внутреннего аудита добавлены бюджеты входа и промежуточных данных, потоковое чтение captions, ограничение сообщений страницы, индекс cues по окнам и контекстная проверка отправителей worker/popup. Численные пределы и оставшиеся риски перечислены в [SECURITY.md](SECURITY.md). Установка и разрешения остаются прежними.
+**English** · [Русский](ARCHITECTURE.ru.md)
 
-В устанавливаемой папке нет сборщика и пакетов npm. Начиная с 1.2.0 небольшой service worker управляет включением/выключением и сериализует общую память десяти роликов.
+The installable extension uses vanilla JavaScript without a bundler or runtime npm dependencies. A small MV3 service worker owns dynamic injection and serializes local ten-video memory. Version 1.3.1 added resource budgets and trust-boundary hardening; 1.3.2 adds store assets, an English interface and real installed-extension verification.
 
-В 1.3.0 модуль appearance.js изолирует необязательную синхронизацию оформления. По умолчанию она выключена и не считывает DOM стилей. Во включённом режиме существующий render loop вызывает ограниченное по частоте (не чаще раза в 150 мс) чтение .caption-window, .captions-text и .ytp-caption-segment внутри native контейнера. Копируются только перечисленные свойства CSS, полученные getComputedStyle: шрифты, цвет, фон, тени, обводка, отступы, opacity и радиусы. Положение нормализуется относительно прямоугольника плеера; окно привязывается к верхнему/нижнему краю и левому/центральному/правому выравниванию. Ширина выбирается по нашему тексту, а не по ширине текущей чужой реплики; максимальная ширина ограничена 96% плеера.
-
-Кэш хранит только последнее валидное оформление текущего подключения. Пауза без native cue использует кэш; если образец отсутствует с самого начала, применяется старое оформление. Исключение чтения очищает кэш и наши inline-стили; тайминги и текст не затрагиваются. Выключение режима снимает inline-стили и останавливает чтение. Отдельных таймеров/наблюдателей модуль не создаёт. Переключение video ID выключает режим до загрузки собственных настроек. appearanceSync хранится в той же ненулевой записи видео; отсутствующее поле считается false.
-
-В manifest больше нет статических content_scripts. При включении worker регистрирует два динамических скрипта для точных YouTube origins через chrome.scripting; при выключении снимает регистрацию, вызывает shutdown в открытых вкладках и синхронно завершает MAIN-мост. Изолированный скрипт удаляет собственный DOM, созданный им элемент style, слушатели, таймеры и свой namespace. Мост отменяет запрос и возвращает fetch/XHR. Повторная инъекция защищена маркерами жизненного цикла и не создаёт дубли. При выключенном состоянии новые документы не получают даже загрузочный content script; начальное состояние проверяется в worker, а не постоянно внедряемым наблюдателем страницы. Динамическая регистрация и её ограничения сверены с [Chrome Scripting API](https://developer.chrome.com/docs/extensions/reference/api/scripting).
-
-Версия 1.1.1 передаёт название текущей дорожки в сообщении состояния моста и статусе popup. Имя берётся из captionTracks.name (simpleText/runs), затем из имени выбранного языка или его кода. Для ASR добавляется пометка, для перевода — имя целевого языка и направление. Строки ограничены по длине и выводятся только как текст. Метаданные не сохраняются, новых запросов и разрешений нет.
-
-Версия 1.1.0 добавляет представление полного полученного текста и совмещение реплик. `core.transcript()` объединяет постепенное появление слов одной реплики в читаемую строку с отдельным ID, исходным началом, концом и точкой полного появления. `activeCues()` используется и renderer, и подсветкой popup. Команда `transcript` отдаёт строки только при смене ревизии: popup не загружает весь текст каждые 500 мс. Новая сессия content script имеет уникальный UUID; вместе со счётчиком дорожки он образует ревизию, чтобы старый выбор не действовал после reload, смены языка или перехода.
-
-Статус открытого popup продлевает разрешение загрузить текст на 2,5 секунды — независимо от нулевого смещения. Это не включает собственный renderer при нуле. Подтверждение двумя нажатиями находится в popup; команда `align` дополнительно проверяет video ID, ревизию, ID строки и отсутствие рекламы, затем использует реальное `video.currentTime`. Новое смещение ставит медиавремя внутри интервала полного текста выбранной реплики (обычно на 50 мс после его начала); запись проходит через ту же очередь storage. Видео не перематывается.
-
-Искусственные пределы ±600 и верхний предел шага удалены. Ввод проверяется на конечность, шаг — на минимум 0,001. Округление не умножает огромные числа на 1000, чтобы не создавать Infinity; переполнение суммы не изменяет текущее значение. Реальная точность больших значений ограничена IEEE-754.
-
-В версии 1.0.1 исправлен захват ответов, пришедших до появления выбранной дорожки в API плеера. До четырёх последних наблюдений хранятся в памяти в пределах текущего видео; при навигации эпоха наблюдений меняется и поздние ответы отбрасываются. XHR поддерживает text, json, arraybuffer, blob и XML document. Если CC включены, но запрос ещё не захвачен, мост один раз для текущей дорожки вызывает `setOption('captions', 'reload', true)`: сам YouTube формирует запрос с актуальной авторизацией. Язык, состояние CC, медиавремя и воспроизведение не меняются. Новый захваченный URL позволяет повторить ограниченную попытку получения дорожки после прежнего пустого ответа.
-
-Для локальной диагностики `.yss-host[data-yss-status]` содержит только смещение, количество cues, язык, вид дорожки, признаки доступности URL, число попыток и код результата. Подписанные URL, токены и текст субтитров туда не попадают. Это DOM текущей страницы, без отправки или сохранения на диск.
-
-| Файл | Назначение |
+| File | Responsibility |
 |---|---|
-| `manifest.json` | MV3, service worker, точные host permissions, popup, CSP |
-| `background.js` | Динамическая регистрация/очистка скриптов, глобальный выключатель и очередь памяти |
-| `page-bridge.js` | Выбор текущей дорожки, наблюдение timedtext, ограниченное получение данных |
-| `core.js` | Валидация, расчёт смещения, индекс дорожки, JSON3/XML, сохранение |
-| `appearance.js` | Необязательное чтение native оформления и безопасное применение только к нашему слою |
-| `content.js` | Состояние видео, горячие клавиши, медиавремя, OSD, обмен с popup |
-| `popup.html/css/js` | Общий выключатель, шаг и смещение текущего видео, текст и сброс |
+| background.js | Conditional MAIN/ISOLATED registration, cleanup and centralized settings queue |
+| core.js | Numeric/video validation, caption compilation/indexing, transcript rows and settings logic |
+| page-bridge.js | MAIN-world observation of selected track metadata and same-origin timedtext responses |
+| content.js | Isolated rendering, trusted shortcuts, navigation, lifecycle and popup commands |
+| appearance.js | Optional read-only native appearance sampling and bounded property copying |
+| popup.html/css/js | English controls, safe transcript/search, confirmation and privacy link |
 
-При включённом расширении MAIN script запускается на `document_start` без доступа к Chrome API; при включении на уже открытой вкладке — непосредственно в её текущем документе. Раз в 400 мс он проверяет video ID плеера, выбранный язык, вид дорожки, перевод и признак live. Если URL страницы и плеер ещё относятся к разным роликам, данные не принимаются. Сообщение состояния предшествует данным. Изолированный скрипт сверяет origin, source, video ID и ключ дорожки; содержимое остаётся недоверенным текстом.
+## Injection and lifetime
 
-Перехват fetch/XHR установлен с начала страницы, но читает только same-origin `/api/timedtext`. Он не подменяет и не задерживает ответ YouTube. При ненулевом смещении или запросе текста из popup и отсутствии данных мост делает до трёх запросов выбранной дорожки для текущего URL, используя её подписанный URL и `fmt=json3`. Один запрос ограничен таймаутом 12 секунд. Переход на другую дорожку/видео отменяет дополнительный запрос и сбрасывает кэш; поздние результаты проверяются по идентичности. Ответы хранятся только в ограниченном кэше памяти, субтитры не пишутся на диск.
+There are no static content_scripts or web-accessible resources. The worker first restricts local storage to TRUSTED_CONTEXTS, migrates settings, and reads power state. While on, it registers a MAIN bridge and isolated core/appearance/content bundle for the two exact YouTube origins. Off unregisters them, sends shutdown to existing tabs and performs MAIN cleanup. New documents receive no bootstrap content script while off.
 
-`core.js` нормализует JSON3: окна, интервалы, пословные `tOffsetMs`, продолжения `aAppend`; также читает старые XML transcript и timedtext. Реплики сортируются, записывается префикс максимального времени завершения. При отрисовке двоичным поиском определяется последняя начавшаяся реплика и проверяются пересекающиеся интервалы. Время поиска — `video.currentTime − offset`, окончание интервала исключается. Не нужно запускать таймер для каждой реплики. Частота отрисовки следует `requestAnimationFrame`; после возврата на вкладку используется актуальное медиавремя.
+Cleanup removes owned DOM, style nodes/classes, listeners, timers and namespaces. The bridge aborts its request and restores fetch/XHR only if they still point to its own wrappers. Other extensions may retain older wrapper references; disposed wrappers become passthrough. Lifecycle guards avoid duplicate handlers on reinjection.
 
-Слой помещён внутрь `#movie_player` и остаётся в fullscreen. Closed shadow DOM отделяет стили интерфейса. Текст назначается через `textContent`, строки сохраняются, размер адаптируется к ширине плеера. Контейнер не принимает события указателя. OSD находится сверху, субтитры снизу. CSS скрывает родной контейнер исключительно при наличии валидных данных, включённых CC и ненулевом смещении. При нуле, рекламе, ошибке, смене видео и отключении возвращается штатный вывод.
+## Caption data
 
-В chrome.storage.local хранятся enabled, memoryVersion и videoMemory: массив до десяти записей `{id, offset, step, appearanceSync}`, свежие первыми. Нулевое смещение удаляет запись; изменение шага или режима оформления при нуле запись не создаёт. Повторное применение сохранённого видео и изменение настроек поднимают запись в начало. Один экземпляр Settings в worker сериализует все чтения/записи из вкладок. При навигации загружается запись по ID или defaults; временный кэш содержит только незавершённые записи. Счётчик поколений отбрасывает старые чтения. На videoMemory вкладки не реагируют, поэтому соседний просмотр не меняется. Из storage.onChanged обрабатывается только глобальное выключение.
+The bridge reads selected track metadata through undocumented player methods and observes only same-origin HTTPS `/api/timedtext`. Original fetch promises/responses and XHR arguments are preserved. Up to four observations bridge the race between early native responses and late selected-track metadata. Navigation increments an epoch so old responses are discarded.
 
-Popup запрашивает состояние питания у worker и отправляет настройки только content script активной вкладки. Разрешения `tabs` и `activeTab` не нужны: используемые возможности покрыты точными YouTube host permissions. Для включения и очистки worker выбирает только вкладки этих origins. Отсутствие получателя — обычное состояние. Статус обновляется раз в 500 мс; поле, в котором пользователь печатает, не перезаписывается. Шаг и смещение связываются с video ID, чтобы ввод до навигации не попадал в новый ролик.
+Supported XHR bodies include text, JSON, arraybuffer, blob and document. Own fetch reads stream with byte/time/concurrency limits and disallow redirects. When needed, the player is asked once to reload the selected track using its own current authentication; the extension never toggles CC, changes language or alters playback to do so. Limited fallback requests preserve signed parameters and request JSON3. Server refusal falls back to native captions.
 
-Текущие тайминги не изменяют `currentTime`, скорость, звук, элементы управления и данные аккаунта. Сегментных карт смещения нет: в пределах одного ролика хранится одно значение.
+Track names use captionTracks.name (simpleText/runs), selected-language names, then language codes. English automatic/translation markers are added; provider names and caption text retain their original language. These strings are bounded and rendered as text, not persisted.
+
+## Compilation, timing and transcript
+
+Compile validates and sorts events, handles progressive tOffsetMs/aAppend windows, clips old intervals, bounds aggregate work/text and builds a per-window index. Non-monotonic segment offsets are rejected. At media time t and offset d, active cues are selected at t − d, using binary search per window rather than scanning the whole track each frame. Zero offset uses native rendering. Ads, CC off, live/unsupported data and failures have native fallback.
+
+Transcript groups progressive cues into readable rows with an ID, original start/end and full-text anchor. The same active-cue selection drives popup highlights. A session UUID plus revision counter prevents stale alignment after reload/track/video changes. The popup fetches rows on revision changes instead of downloading them every 500 ms. Its status request extends transcript loading for 2.5 seconds without forcing the custom renderer at zero.
+
+Two-click confirmation lives in the popup. Content independently verifies video ID, revision, row ID and ad state. Alignment reads current media time at execution and places it inside the row's final fragment, normally 50 ms after the anchor. It never seeks or changes play/pause. Search uses string matching and text nodes/mark elements, with bounded highlights and debounce.
+
+## Appearance
+
+YT style is off by default. At most once per 150 ms, the existing render loop samples caption-window/captions-text/segment geometry and an explicit set of computed CSS properties. Position is normalized to the player, with edge/center alignment and a 96% max width; width follows our text, not the native cue's width.
+
+The last valid appearance is cached across native gaps. Missing initial samples use the usual style; read failures clear cache/inline styles without affecting timing/text. Disabling stops sampling and restores the usual appearance. There are no independent module timers/observers. Navigation disables sampling until that video's preference loads; the flag is persisted only in a nonzero-offset memory record.
+
+## Settings and trust
+
+The worker's queue serializes writes from all tabs. Memory contains only ten nonzero-offset IDs with offset, step and appearanceSync. Zero removes a record. Loads/restores move records to MRU; open tabs retain independent current state. UI edits carry video IDs so drafts cannot silently apply to a newly navigated video.
+
+Worker/content messages check extension ID, exact popup origin/URL or top-frame YouTube sender scope. sender.tab is allowed for the exact trusted popup: a real popup page opened in a tab includes it. Page postMessage is not authenticated against JavaScript of the same origin; it exposes no privileged storage or arbitrary-fetch command. Synthetic MessageEvent/keyboard events are rejected. See [Security](SECURITY.md) for budgets and residual risks.

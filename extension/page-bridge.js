@@ -150,7 +150,7 @@
     const name = labelText(selected?.name) || labelText(track?.languageName) || labelText(track?.displayName) || language;
     const translated = response?.captions?.playerCaptionsTracklistRenderer?.translationLanguages?.find(t => t.languageCode === translation);
     const translatedName = labelText(track?.translationLanguage?.languageName) || labelText(translated?.languageName) || translation;
-    const trackLabel = language ? `${name}${kind === "asr" && !/авто|auto/i.test(name) ? " · автосубтитры" : ""}${translation ? ` → ${translatedName} (автоперевод)` : ""}` : "";
+    const trackLabel = language ? `${name}${kind === "asr" && !/авто|auto/i.test(name) ? " · auto-generated" : ""}${translation ? ` → ${translatedName} (auto-translated)` : ""}` : "";
     const base = timedtext(track?.baseUrl || selected?.baseUrl);
     if (base && translation) base.searchParams.set("tlang", translation);
     return {videoId: id, key, identity: `${id}:${key}`, language, translation, kind, trackLabel,

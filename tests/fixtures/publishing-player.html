@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Subtitle Sync · demo fixture</title>
+<style>body{margin:0;padding:24px;background:#101419;color:#eef3f6;font:16px system-ui}h1{font-size:20px;margin:0 0 16px}#movie_player{position:relative;width:960px;height:540px;background:#142b36;overflow:hidden;border-radius:12px}video{width:100%;height:100%;object-fit:cover}#ytp-caption-window-container{position:absolute;inset:0;text-align:center}.caption-window{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%}.ytp-caption-segment{font:24px/1.35 Arial;color:white;background:rgba(8,8,8,.8);padding:3px 8px;white-space:pre-line}.controls{position:absolute;bottom:12px;left:18px;right:18px;display:flex;align-items:center;gap:14px;font:13px system-ui;color:#e3edf2}button{background:#183f4a;color:white;border:1px solid #47737c;border-radius:6px;padding:5px 10px}.line{height:3px;background:#779fa6;flex:1}.demo{margin-top:12px;color:#a6bac5;font-size:13px}</style>
+<h1>Subtitle Sync · original demo video</h1>
+<div id="movie_player"><video muted loop src="/demo.webm"></video><div id="ytp-caption-window-container"><div class="caption-window"><div class="captions-text"><span class="ytp-caption-segment">Small changes can make the timing feel natural.</span></div></div></div><div class="controls"><span>▶</span><span id="clock">00:01</span><span class="line"></span><button class="ytp-subtitles-button" aria-pressed="true">CC</button></div></div>
+<p class="demo">Demo fixture · original video and captions · extension installed in Chromium</p>
+<script>
+const id=new URL(location.href).searchParams.get('v'),player=document.getElementById('movie_player');
+const url=()=>location.origin+'/api/timedtext?v='+id+'&lang=en';
+player.getVideoData=()=>({video_id:id});
+player.getOption=()=>({languageCode:'en',vssId:'.en',baseUrl:url()});
+player.getPlayerResponse=()=>({videoDetails:{isLiveContent:false},captions:{playerCaptionsTracklistRenderer:{captionTracks:[{languageCode:'en',vssId:'.en',name:{simpleText:'English'},baseUrl:url()}]}}});
+player.setOption=()=>{void fetch(url()).then(r=>r.text());};
+document.querySelector('.ytp-subtitles-button').onclick=e=>e.target.setAttribute('aria-pressed',String(e.target.getAttribute('aria-pressed')!=='true'));
+</script></html>

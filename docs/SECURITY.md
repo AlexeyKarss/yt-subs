@@ -1,70 +1,64 @@
-# Модель безопасности
+# Security model
 
-Версия 1.3.1, внутренний аудит от 29 октября 2026 года. Проверены собственные устанавливаемые JS, HTML, CSS, manifest, тесты, сборка и CI. [Отчёт с находками и результатами](SECURITY_AUDIT_2026-10-29.md), [правила приватного сообщения](../SECURITY.md). Это внутренний аудит с фаззингом и браузерными тестами; независимая сертификация и аудит YouTube/Chrome не проводились.
+**English** · [Русский](SECURITY.ru.md)
 
-Версия 1.3.0 не добавляет разрешений и запросов. Синхронизация оформления читает только DOM native captions внутри текущего плеера и применяет значения к собственным узлам в shadow DOM. Копируется ограниченный перечень свойств, а не исходный cssText, классы или HTML. background-image, url(), filter, обработчики и произвольные стили страницы не переносятся. Сам native слой не редактируется этой функцией. В памяти видео сохраняется только boolean appearanceSync, без CSS и геометрии. При выключенном режиме чтение стилей не выполняется; ошибки чтения перехватываются внутри модуля и не влияют на renderer/медиавремя.
+Current version: 1.3.2. The internal audit of 1.3.1 is dated October 29, 2026; additional real installed-MV3 checks were added during store preparation. See the [historical report](SECURITY_AUDIT_2026-10-29.md), [current tests](TESTING.md), [privacy policy](../PRIVACY.md) and [private reporting instructions](../SECURITY.md). No independent certification or browser/YouTube audit is claimed.
 
-## Разрешения
+## Permissions and contexts
 
-| Доступ | Зачем нужен |
+| Access | Purpose |
 |---|---|
-| `storage` | Только chrome.storage.local: глобальный выключатель и до десяти video ID со смещением и шагом |
-| `scripting` | Динамически подключить/снять регистрацию скриптов и очистить открытые страницы при выключении |
-| Host permissions: `https://www.youtube.com/*`, `https://youtube.com/*` | Только эти origins доступны для подключения и очистки плеера |
+| storage | Global power flag and local settings for up to ten nonzero-offset video IDs |
+| scripting | Conditional injection, removal and reconnection of owned scripts |
+| Two HTTPS YouTube origins | Selected track/player access and cleanup, including SPA navigation from the homepage |
 
-В версии 1.2.0 добавлены scripting и точные host_permissions вместо статических content_scripts: без них нельзя полностью остановить новые внедрения и вновь подключиться к уже открытым страницам. Дополнительных activeTab, tabs, webRequest, доступа ко всем сайтам, iframe или другим расширениям нет. Все пути двух YouTube origins нужны для SPA-перехода с главной к ролику. Фактическая настройка смещения ограничена /watch. Worker не перечисляет историю браузера: выбирает только текущие вкладки разрешённых YouTube origins для подключения/очистки.
+There is no activeTab/tabs/webRequest permission, all-sites access, iframe injection, external message handler, web-accessible resource or remote runtime library. The worker queries only permitted YouTube tabs for injection/cleanup, not general browsing history. Its script execution uses bundled files and a fixed MAIN cleanup function.
 
-MAIN-world script регистрируется динамически только во включённом состоянии. web_accessible_resources, удалённые скрипты и внешние UI-библиотеки не используются. executeScript исполняет только локальные файлы и короткую встроенную функцию очистки собственного моста. CSP popup разрешает только локальный скрипт и запрещает объекты.
+Before migration/registration, storage.local is restricted to TRUSTED_CONTEXTS. Content scripts use the worker instead of direct local storage. Own extension ID, exact popup URL/origin, or top-frame YouTube sender scope are checked. The exact trusted popup may include sender.tab when opened as a tab. Only the popup controls global power; content settings requests are limited to that sender's current video ID. Values/IDs are validated again and writes are serialized.
 
-## Данные и сеть
+## Data and requests
 
-- Хранятся глобальный выключатель и до десяти video ID с ненулевым смещением и индивидуальным шагом. При сбросе запись удаляется; старые offset-ключи мигрируют в ограниченную память и удаляются. Локальный список ID позволяет косвенно установить, какие ролики настраивались. Названия, история остальных просмотров, аккаунт, cookie и сами субтитры не сохраняются.
-- `chrome.storage.sync`, аналитика, рекламные SDK, телеметрия, `sendBeacon`, сторонние шрифты и серверы отсутствуют.
-- Дополнительные запросы допускаются только на текущий HTTPS origin YouTube, по точному пути `/api/timedtext`, с `redirect: 'error'`. Используется выбранная самим плеером дорожка, сохраняются параметры её подписанного URL. `credentials: 'same-origin'` разрешает обычную авторизацию YouTube; cookie не читаются кодом и не отправляются третьим лицам.
-- MAIN-мост получает от изолированного скрипта только флаг активности и команду очистки. Страница не может передать мосту произвольный URL через этот канал или вызвать через него Chrome API. Подписанные URL не попадают в сообщения popup и storage. Начиная с 1.1.0 текст и времена выбранной дорожки передаются собственному popup по внутреннему каналу Chrome для просмотра; на диск они не сохраняются.
-- Версия 1.0.1 может однократно попросить плеер перезагрузить выбранную дорожку методом `setOption('captions', 'reload', true)`. Это использует обычный запрос самого YouTube; токены не генерируются и проверки доступа не обходятся. Ранние ответы и четыре последних наблюдения хранятся только в памяти текущего видео. Локальная DOM-диагностика содержит коды состояния без URL/токенов и текста captions.
-- JSON/XML ответы читаются как данные. Запросы видео/аудио расширение не выполняет. Обычные запросы самого сайта продолжаются независимо.
+- Stored data is the power flag and up to ten IDs with nonzero offsets, steps and appearance preferences. Zero removes a record. This local list can reveal adjusted videos. Captions, search text, track names, signed URLs and credentials are not persisted by the extension.
+- There is no developer backend, analytics, advertising SDK, telemetry, sendBeacon or cloud sync. Optional homepage/privacy/support navigation is user-initiated.
+- Additional caption requests use HTTPS on the current YouTube origin and exact /api/timedtext path, with same-origin credentials and redirect:error. Selected signed parameters remain intact. Commands cannot choose arbitrary destinations. The extension does not read passwords/cookies through a cookies API or send credentials to the developer.
+- The bridge receives only activation and cleanup commands. It may ask the player to reload its chosen captions once without toggling CC, changing language, seeking or resuming playback. Four recent observations are kept in memory per navigation epoch.
+- Popup receives track text/timing through internal Chrome messages. DOM diagnostics expose only offset/cue count, not signed URLs, tokens or caption contents. Ordinary site/media requests continue independently.
 
-## Инъекции, устойчивость и границы доверия
+## Injection safety
 
-В собственном коде нет `eval`, `Function`, HTML-интерполяции субтитров, `innerHTML`, `insertAdjacentHTML`, динамического импорта или удалённо исполняемого кода. HTML/SVG/MathML-подобные субтитры отображаются через `textContent`; тесты проверяют отсутствие активных элементов, исполнения кода и сторонних запросов. XML разбирается DOMParser в режиме XML; DTD/ENTITY отклоняются до парсера, узлы документа не переносятся в живую страницу. Извлекается только текст. Вложенные caption-узлы запрещены, чтобы не дублировать большой текст многократно.
+Captions, metadata, messages and persisted values are untrusted. Caption HTML/SVG/MathML stays text via textContent. Search creates text nodes and mark elements using string comparisons, not user-built regular expressions. XML is parsed as XML; DTD/ENTITY declarations are rejected before DOMParser, nested caption nodes are forbidden, and parsed nodes never enter the live document.
 
-Поиск в popup не строит регулярное выражение из ввода: используются строковые сравнения. Подсветка совпадений создаёт элементы `mark` и безопасные текстовые узлы, поэтому HTML-подобные реплики не превращаются в элементы страницы. Смена дорожки/видео сбрасывает предварительный выбор; `align` проверяет ревизию и video ID на стороне content script. Новых permissions в 1.1.0 нет. Снятие предела смещения не снимает ограничения на неконечные числа, объём ответов и число событий.
+Own runtime code has no eval, Function construction, caption HTML interpolation, innerHTML insertion, dynamic imports or remote execution. The popup CSP is script-src self; object-src none. Appearance copying uses a fixed computed-property list, never cssText, arbitrary HTML, background-image, filter or URL-bearing style rules.
 
-Между страницей и изолированным миром проверяются source, origin, тип, video ID, ключ дорожки и размер данных. Из сообщений обрабатываются до 20 в секунду; текст разбирается не чаще раза в 500 мс, промежуточные обновления объединяются. Произвольные объекты диагностики не сериализуются. Отклонённый ответ не разбирается снова без изменения тела или состояния дорожки.
+Page messages check trusted browser delivery, source, origin, type, video/track identity and size. Synthetic MessageEvent is rejected before reading arbitrary data/getters; real postMessage data uses structured clone. Keyboard changes require event.isTrusted and ignore editable fields/modifiers/repeats. Stale transcript revisions cannot align a different track/session.
 
-| Ресурс | Ограничение |
+## Resource budgets
+
+| Resource | Limit |
 |---|---|
-| Fetch | До 8 MiB распакованных байтов, два параллельных чтения, 12 секунд на чтение |
-| Тело JSON/XML | До 8 388 608 UTF-16 единиц; байтовый fetch-предел проверяется дополнительно |
-| События / обработанные сегменты | 100 000 / 150 000; до 10 000 сегментов в одном событии |
-| Сумма текста всех промежуточных cues | 8 388 608 UTF-16 единиц; до 20 000 единиц в одном cue |
-| Уникальные окна / строки transcript | 32 / 20 000 |
-| XML | Глубина до 64, узлов до 200 000, без DTD, ENTITY и вложенных реплик |
-| Popup | До 5000 элементов mark на перерисовку, задержка поиска 120 мс; фильтрация по всему тексту |
+| Own fetch read | 8 MiB decompressed bytes, two concurrent readers, 12 seconds |
+| Caption body string | 8,388,608 UTF-16 code units, independently of the fetch byte limit |
+| Events / processed segments | 100,000 / 150,000; at most 10,000 segments per event |
+| Aggregate retained cue text | 8,388,608 UTF-16 units; at most 20,000 per cue |
+| Unique windows / transcript rows | 32 / 20,000 |
+| XML | Depth 64, 200,000 nodes, no DTD/ENTITY or nested caption nodes |
+| Page messages / parsing | 20 messages per second; coalesced parsing at most once per 500 ms |
+| Popup highlighting | 5,000 mark nodes per render; 120 ms search debounce |
 
-Превышение бюджета компиляции возвращает штатный вывод YouTube. Убывающие времена сегментов внутри события отклоняются. Поиск активных cues выполняется бинарным поиском по каждому окну, без прохода по всей дорожке на каждом кадре. Слишком сложная корректная дорожка также может быть отклонена: это осознанная граница поддержки.
+Excess/invalid caption data falls back to native rendering. Failed unchanged bodies are not reparsed repeatedly. Active lookup uses binary search per window. Non-monotonic segment offsets are rejected. A valid but unusually complex track can exceed these support limits.
 
-Ограниченное потоковое чтение не отменяет память, которую сам YouTube/браузер использует для исходного запроса. В XHR ответ уже загружен самим сайтом до нашего обработчика. JSON.parse и DOMParser синхронны; проверка глубины/узлов XML происходит после построения DOM. Размер входа ограничен, но строгая максимальная длительность парсинга и предел общей памяти процесса браузера не гарантируются. У Response.clone есть tee-буферы браузера; отмена нашей ветви не отменяет native запрос. Лимит 8 MiB относится к обработанным байтам нашей ветви, а не ко всей памяти вкладки.
+These are not hard limits on total tab/process memory or CPU. Native XHR is already loaded by the site; Response.clone tee queues exist in the browser. Our branch counts processed bytes and cancels its own reading, not the native request. JSON.parse/DOMParser are synchronous; XML depth/node checks occur after DOM construction. Browser/OS profile backups and memory paging are outside the extension's control.
 
-`postMessage` не аутентифицирует JavaScript самого YouTube. Скрипт с тем же origin может подделать состояние/текст субтитров или остановить мост. Этот канал не используется для изменения storage или привилегированных действий, но целостность текста при компрометации страницы не гарантируется. MAIN-world обёртки доступны странице и могут конфликтовать с другими расширениями.
+## Cleanup and supply chain
 
-Обработчик горячих клавиш дополнительно требует event.isTrusted: искусственный dispatchEvent с KeyZ/KeyX от страницы не меняет смещение и не записывает настройки. Эта проверка отделяет синтетический ввод страницы от событий браузера; она не защищает от уже скомпрометированного браузера или доверенной автоматизации ввода.
+Off unregisters scripts and removes owned DOM, style nodes/classes, listeners, timers, namespaces and pending work. Original fetch/XHR are restored only while the current functions still belong to this extension; retained wrappers become passthrough. Reload fully clears an environment changed by other extensions. Initial power is checked before isolated listeners start.
 
-Обработчики мостовых сообщений также отбрасывают синтетические MessageEvent до чтения event.data: данные реального postMessage проходят structured clone, а произвольный объект с getter из dispatchEvent не должен попадать в обработчик. Это не аутентификация отправителя postMessage: сама страница по-прежнему может отправлять настоящие сообщения того же origin.
+Packaging allows ten named source files, four exact PNG icon paths and root LICENSE. Unexpected files/directories, links and invalid PNG signatures stop packaging. Same input bytes produce a reproducible ZIP with SHA-256 inventory; hashes are not publisher signatures. The store handoff ZIP also uses an explicit file list.
 
-Worker до миграции/регистрации вызывает storage.local.setAccessLevel с TRUSTED_CONTEXTS: контентные скрипты не имеют прямого доступа к локальному хранилищу и используют сообщения worker. Worker проверяет собственный extension ID и контекст отправителя. Только точный URL собственного popup без sender.tab управляет глобальным power. Контентный скрипт должен происходить из верхнего фрейма разрешённого YouTube origin и может читать/сохранять настройки только своего video ID. Команды изменения/просмотра контентному скрипту принимаются только от собственного popup; shutdown допускается от собственного worker. Значения повторно проверяются, ID должен быть строкой точного формата. Ошибочные настройки не записываются. Нет внешних обработчиков сообщений. Очередь сохранения переживает отклонённую запись; ошибка сообщается пользователю.
+Actions are pinned to full SHAs, checkout does not retain credentials, npm ci ignores lifecycle scripts, and regular tests/fuzzing/npm audit run in CI. Only CodeQL's job has security-events:write; others use contents:read. Dependabot proposes updates. Original research, screenshots/profiles and generated ZIPs are ignored. Common-secret/API scans supplement review, not a comprehensive SAST guarantee.
 
-При очистке удаляются собственный слой, класс скрытия, слушатели и таймеры, отменяется дополнительный запрос. fetch/XHR восстанавливаются только если текущие функции всё ещё принадлежат этому расширению, чтобы не перезаписать более поздние изменения другой программы. Такая программа всё равно могла сохранить ссылку на старую обёртку; закрытие/обновление вкладки полностью очищает окружение.
+## Remaining trust limits
 
-Выключатель удаляет также собственный элемент style и namespaces, снимает динамическую регистрацию и не оставляет контентный скрипт для проверки включения на новых страницах. Повторное включение выполняет worker. В среде без вмешательства иных расширений проверено восстановление исходных функций fetch/XHR. Если другая программа обернула наши функции, оставшаяся ссылка после dispose работает только как прозрачный вызов оригинала; изменение чужой обёртки намеренно не выполняется. Состояние выключения проверяется ещё до установки обработчиков в изолированном мире для гонки между регистрацией и выключением.
+JavaScript on the same YouTube origin can send real postMessage to forge caption state/text or stop the MAIN bridge. That channel cannot invoke privileged storage or arbitrary-fetch commands, but authenticity of captions on a compromised page is not guaranteed. Closed shadow DOM is not treated as an independent security boundary. Site styles and wrappers can conflict with other extensions.
 
-Для полной очистки локальных настроек удалите расширение через Chrome. Для удаления смещения только текущего видео нажмите сброс. Локальные исходные репозитории в .local/research/ не входят в Git, устанавливаемую папку и пакет ZIP. Исходные снимки и диагностические результаты также остаются в игнорируемой .local/; они могут содержать личный контекст и не предназначены для публикации.
-
-## Поставка и оставшиеся риски
-
-Упаковщик допускает ровно десять исходных файлов extension и корневой LICENSE; неожиданный файл, каталог вместо файла или symlink останавливает сборку. ZIP воспроизводится для одинаковых входных байтов, его содержимое проверяется SHA-256. Хеши не являются цифровой подписью издателя.
-
-В CI Actions закреплены на полных commit SHA, checkout не сохраняет credentials, npm ci выполняется без lifecycle-скриптов. Проверки, фаззинг и npm audit запускаются на push/PR и по расписанию; Dependabot предлагает обновления. CodeQL security-extended подготовлен отдельно: только его job имеет security-events:write для отчёта, остальные проверки имеют contents:read. Результаты GitHub CI/CodeQL до публикации не заявляются.
-
-Скомпрометированная страница может подменить captions/оформление или остановить MAIN-мост. Closed shadow DOM не рассматривается как самостоятельная граница безопасности. Защита не покрывает уязвимости самого браузера, ОС, других расширений, аккаунта GitHub/издателя и намеренно вредоносное обновление исходников. Сканирование типичных секретов и запрещённых API дополняет ручной аудит, но не заменяет полноценный статический анализ и ревью обновлений.
+Browser/OS bugs, other extensions, publisher/account compromise and malicious source updates are outside this audit. Actual installed-MV3 tests use a controlled YouTube fixture, not every live account/video. A recent anonymous live attempt hit YouTube's sign-in/bot-check gate. Independent review remains useful before broad distribution.

@@ -18,6 +18,7 @@ class PackageSecurity(unittest.TestCase):
         source = base / "extension"
         source.mkdir()
         for name in packager.ALLOWED:
+            (source / name).parent.mkdir(parents=True, exist_ok=True)
             (source / name).write_bytes((root / "extension" / name).read_bytes())
         license_file = base / "LICENSE"
         license_file.write_bytes((root / "LICENSE").read_bytes())
@@ -51,6 +52,17 @@ class PackageSecurity(unittest.TestCase):
             source, target, license_file = self.fixture(Path(tmp))
             (source / "core.js").unlink()
             (source / "core.js").mkdir()
+            with self.assertRaises(ValueError):
+                packager.build(source, target, license_file)
+
+    def test_nested_secret_and_invalid_png_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target, license_file = self.fixture(Path(tmp))
+            (source / "icons" / ".env").write_text("private", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                packager.build(source, target, license_file)
+            (source / "icons" / ".env").unlink()
+            (source / "icons" / "icon-16.png").write_bytes(b"not a PNG")
             with self.assertRaises(ValueError):
                 packager.build(source, target, license_file)
 

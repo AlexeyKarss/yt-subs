@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Уязвимость безопасности
+  - name: Security vulnerability
     url: https://github.com/AlexeyKarss/yt-subs/security/advisories/new
-    about: Отправьте приватный отчёт; не публикуйте детали эксплуатации в обычном issue.
+    about: Send a private report; do not post exploitation details in a public issue.

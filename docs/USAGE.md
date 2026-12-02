@@ -1,110 +1,71 @@
-# Использование YouTube Subtitle Sync
+# Usage
 
-Небольшое расширение Chrome Manifest V3 для ручного смещения субтитров YouTube. JavaScript без сборки, зависимостей и серверной части.
+**English** · [Русский](USAGE.ru.md)
 
-Версия **1.3.0** добавляет переключатель **«Стиль YT»** рядом с общим питанием: он пробует синхронизировать оформление и положение с субтитрами YouTube. По умолчанию выключен, прежний внешний вид сохранён. Новых разрешений нет. После обновления файлов нажмите ↻ у расширения на `chrome://extensions`, затем обновите уже открытые страницы видео.
+## Install and start
 
-## Установка
+Download the extension ZIP from the [latest release](https://github.com/AlexeyKarss/yt-subs/releases/latest), extract it, and select that folder using **Load unpacked** on `chrome://extensions` with Developer mode enabled. When using the source repository, select `extension/`. Reload open YouTube pages after installing or updating.
 
-1. Откройте `chrome://extensions` в Google Chrome (111 или новее; рекомендуется актуальная версия).
-2. Включите **Режим разработчика / Developer mode**.
-3. Нажмите **Загрузить распакованное расширение / Load unpacked**.
-4. Выберите папку **`extension/` в корне репозитория**, в которой лежит `manifest.json`.
-5. Обновите уже открытые страницы YouTube. Откройте обычное видео `/watch?v=…`, включите CC и выберите язык.
-6. При желании закрепите расширение в панели Chrome через меню расширений.
+Open a regular desktop YouTube `/watch` video and enable CC. Open the extension popup. **Z / X step** is on the left; **Subtitle offset** is on the right. Values apply immediately without seeking, pausing or resuming playback.
 
-Архив `dist/youtube-subtitle-sync.zip` содержит эту же готовую папку. Для установки из архива сначала распакуйте его и выберите каталог с `manifest.json`. Собирать проект или устанавливать Node.js для использования расширения не нужно.
-
-## Управление
-
-В popup задайте **шаг горячих клавиш** слева и **смещение субтитров** справа. Оба значения относятся к видео текущей вкладки. Корректные значения применяются при вводе, без кнопки сохранения и перезагрузки видео; Enter или выход из поля также подтверждает ввод. Десятичные точки и запятые поддерживаются. Пустой ввод и неконечные числа не применяются.
-
-Переключатель **Вкл/Выкл** в шапке общий для всех вкладок YouTube. При выключении прекращается регистрация новых внедрений, удаляются слой, стили, горячие клавиши, таймеры и слушатели, отменяется собственный запрос дорожки и восстанавливаются сетевые функции страницы. Существующие вкладки не перезагружаются, видео не перематываются. Новые/перезагруженные страницы при выключенном расширении не получают его content scripts; состояние сохраняется при перезапуске браузера. Повторное включение подключает расширение к открытым вкладкам и подставляет сохранённые настройки их роликов.
-
-Переключатель **«Стиль YT»** относится к текущему видео текущей вкладки. В выключенном состоянии используется прежний шрифт, фон и положение; считывание оформления не выполняется. Во включённом — копируются доступные шрифт, размер, цвет, фон текста/окна, прозрачность, тени, обводка, отступы и положение штатного окна, включая изменения размера плеера и fullscreen. Сам плеер и его настройки не изменяются.
-
-Если штатной реплики сейчас нет, используется последний прочитанный образец в этом просмотре. Если образца ещё нет или его чтение вызывает ошибку, остаётся обычное оформление расширения; при появлении доступного образца синхронизация возобновляется. Выключение «Стиль YT» сразу убирает скопированные стили, не меняя смещения. Выбор сохраняется вместе с настройками ролика только при ненулевом смещении, в той же памяти десяти видео. При нуле это настройка только текущего просмотра.
-
-Это приближение по доступному DOM, а не полная замена родного renderer: точные переносы строк, несколько окон, авторское пословное оформление и перетаскивание собственного слоя не повторяются полностью. Если настройки YouTube меняются в паузе без доступной штатной реплики, обновлённый образец появится только с её возвращением.
-
-| Действие | Результат |
+| Action | Effect |
 |---|---|
-| Смещение `+60` | Субтитры появятся на 60 секунд позже |
-| Смещение `-60` | Субтитры появятся на 60 секунд раньше |
-| `Z` | Уменьшить смещение на установленный шаг |
-| `X` | Увеличить смещение на установленный шаг |
-| «Сбросить смещение» | Вернуть ноль и штатные субтитры YouTube |
+| Offset `+60` | Captions appear 60 seconds later |
+| Offset `-60` | Captions appear 60 seconds earlier |
+| Physical `Z` | Decrease offset by the current step |
+| Physical `X` | Increase offset by the current step |
+| Reset | Return to zero and native YouTube timing |
 
-**Искусственного ограничения величины смещения и шага нет.** Принимаются конечные числа JavaScript; поддерживается и запись `1e6`. Шаг должен быть положительным, не меньше 0,001 секунды, по умолчанию — 0,5. Для обычных значений используется точность 0,001 секунды; у очень больших чисел точность ограничена самим форматом JavaScript Number. Переполнение и некорректные числа не сохраняются. Фактическая точность отрисовки зависит от кадров браузера и таймингов дорожки.
+There is no artificial upper limit on offset or step. Values must be finite JavaScript numbers; scientific notation such as `1e6` is supported. Numeric input strings are limited to 128 characters. The step is at least 0.001 seconds, default 0.5. Ordinary values are rounded to milliseconds; large-number precision and actual rendering depend on JavaScript Number, browser frames and track timing. Overflow/invalid values are rejected.
 
-## Просмотр текста и совмещение реплик
+## Transcript and two-click alignment
 
-В нижней части popup находится текст всей полученной выбранной дорожки с исходными временными метками. Его можно прокручивать вверх и вниз. Поле поиска фильтрует фрагменты без учёта регистра и выделяет совпадения. Зелёным отмечается реплика, которая сейчас отображается с учётом смещения. Кнопка **«К текущему»** возвращает список к ней и при необходимости очищает поиск. Обновление подсветки не мешает вручную прокручивать текст.
+The transcript shows all received fragments of the selected track with their original timestamps. Scroll freely; active highlighting does not force your scroll position. Search is case-insensitive, filters the full text and safely highlights matches. Highlighting creates at most 5,000 marks per render, with a 120 ms debounce. **Current** clears the search if needed and scrolls to the displayed fragment.
 
-Чтобы подобрать смещение по конкретной реплике:
+1. Click a fragment once. It becomes amber and displays: **Show this fragment now? Click it again. The video will stay in place.** The offset has not changed.
+2. Click the same fragment again. The offset is computed using the media time at that second click, and the fragment is displayed now. The video is not sought, paused or resumed.
 
-1. Найдите нужный фрагмент и нажмите его один раз. Он выделится жёлтым; появится подсказка: **«Показать эту реплику сейчас? Нажмите её ещё раз. Видео останется на месте.»** Смещение пока не меняется.
-2. Нажмите тот же фрагмент повторно. Расширение вычислит смещение по времени видео именно в момент второго нажатия, покажет выбранный текст сейчас и сохранит значение для этого ролика. Перемотка, пауза и возобновление не выполняются.
+A different fragment needs its own first click. Search, Escape, track/video changes and a new content-script session disarm the selection. Automatic-caption word reveals are grouped into readable rows; alignment anchors inside the final full-text fragment, usually 50 ms after its start. Ads reject alignment.
 
-Другой фрагмент выбирается заново первым нажатием. Поиск, смена видео/дорожки и Escape отменяют предварительное выделение. Для автоматических субтитров постепенное появление слов объединяется в читаемые реплики; совмещение привязывается к моменту полного появления текста выбранной реплики. Во время рекламы совмещение недоступно.
+The transcript is available at zero offset while a selected track is accessible; the video still uses native captions. Opening the popup extends track-loading permission for 2.5 seconds at a time. Text and searches remain in memory. Partial responses provide only received fragments.
 
-Текст можно получить и при нулевом смещении: popup активирует загрузку выбранной дорожки, а на видео продолжает работать штатный вывод. При закрытии popup запрос на загрузку для просмотра истекает через 2,5 секунды. Текст хранится только в памяти и не сохраняется вместе с настройками. Если YouTube отдаёт дорожку частями, список содержит только доступные полученные фрагменты; недоступный текст восстановить невозможно.
+Track names come from YouTube and can remain in the track's language. Extension labels such as auto-generated/auto-translated are English; subtitle content is never translated by this extension.
 
-Клавиши соответствуют физическим позициям Z/X на латинской клавиатуре, поэтому работают и при русской раскладке. Модификаторы, удержание, поиск, комментарии, редактируемые поля и ARIA-редакторы исключены. В полноэкранном режиме клавиши и OSD сохраняются; OSD исчезает через 1,25 секунды после последнего изменения.
+## Power and YT style
 
-**Почему Z/X вместо A/D:** YouTube использует WASD для обзора в 360°-видео, что прямо указано в [официальной справке](https://support.google.com/youtube/answer/6178631?hl=en). Z/X не перечислены в [стандартных командах YouTube](https://support.google.com/youtube/answer/7631406?hl=en). Одиночные Z/X не перечислены в [стандартных сочетаниях Chrome](https://support.google.com/chrome/answer/157179?hl=en); конфликт с другими установленными расширениями или пользовательскими средствами доступности всё же возможен.
+**On / Off** applies to all YouTube tabs. Off removes the extension's DOM, CSS, listeners, timers and its own fetch/XHR wrappers, unregisters scripts and stops injection into new/reloaded pages. It keeps saved settings. On reconnects existing supported pages. A tab that closed/navigated during cleanup may need reloading.
 
-## Вкладки и память на 10 роликов
+**YT style** is optional and off by default. It samples available native font, size, colors, backgrounds, opacity, shadow/stroke, padding and position. Missing samples use the last valid cached appearance or the usual extension style; read errors clear copied styling without changing caption timing. Disabling restores the usual style. Line wrapping, multi-window layout, dragging and karaoke highlighting are not reproduced exactly.
 
-Шаг и смещение меняют только текущее видео текущей вкладки. Соседние вкладки продолжают работать со своими значениями, даже если в них открыт тот же video ID. При смене ролика в этой же вкладке загружаются настройки нового видео: сохранённые либо по умолчанию (смещение 0, шаг 0,5).
+## Independent tabs and ten-video memory
 
-В `chrome.storage.local` хранится до **10 роликов с ненулевым смещением**, вместе с их шагами. Ролики без заданного смещения не добавляются; сброс к нулю удаляет запись. При изменении ненулевого смещения, шага такого ролика или повторном применении сохранённой настройки запись становится самой свежей. При добавлении одиннадцатой записи самая давно применявшаяся удаляется. Значения в уже открытой вкладке при этом не меняются.
+Offset, step and appearance preference affect the current video in the current tab. Other open tabs keep their own values, including tabs showing the same video. Navigating within a tab loads the new video's remembered values or defaults: offset 0, step 0.5, YT style off.
 
-Например: A = −30, шаг 5; B = +10, шаг 1. Возврат к A восстановит −30 и 5, а B останется независимым. Если две вкладки одного ролика имеют разные значения, последняя сохранённая настройка будет использована при следующем открытии этого ролика; текущие вкладки не синхронизируются принудительно.
+Chrome local storage keeps up to ten video IDs with nonzero offsets and their settings. Resetting to zero removes the entry. Applying/restoring a remembered setting makes it most recent; an eleventh entry evicts the least recently applied record without changing already open tabs. Watching without a nonzero offset creates no record. At zero, a changed step/style is session-only. The last saved values for the same ID are used on its next opening; current tabs are not forcibly synchronized.
 
-Изменение шага при нулевом смещении действует в текущем просмотре и не создаёт запись в памяти. При переходе к другому видео и возвращении такой шаг снова будет 0,5. Ненулевое смещение сохраняет его вместе с собой. Отключение расширения память не стирает. Облачной синхронизации нет.
+Old offset records migrate once. The old format lacked usage times, so historical order cannot be recovered exactly; subsequent applications use the new ordering. There is one offset for the whole video, without segment-specific timing maps. Cloud sync is not used.
 
-При обновлении старые локальные смещения переносятся в новый формат и ограничиваются десятью записями; прежние ключи удаляются. Старый формат не хранил время использования, поэтому для более чем десяти старых записей историческую последовательность точно восстановить невозможно. Все последующие применения учитываются в порядке использования.
+## Timing and shortcuts
 
-При рассинхронизации с середины видео достаточно изменить смещение в этот момент. Сохраняется одно значение на всё видео; отдельных временных участков нет.
+For media time `t` and offset `d`, choose cues active at **t − d**. No caption-delay timers accumulate errors after seeking, pausing or changing playback rate. At zero, or when the track cannot be used, YouTube renders native captions.
 
-## Как работает
+Z/X refer to physical key positions and work with other keyboard layouts. Editable fields (including nested/shadow/ARIA editors), modifiers, held/repeated keys and synthetic events are ignored. The OSD works inside fullscreen and disappears 1.25 seconds after the last change. A/D are left to YouTube's [360° WASD controls](https://support.google.com/youtube/answer/6178631?hl=en). Other extensions/accessibility tools can still define conflicting shortcuts.
 
-Для текущего времени видео `t` и смещения `d` выбираются реплики, активные в момент **`t − d`**. Таймеры задержки текста не используются, поэтому перемотка, пауза и изменение скорости не накапливают ошибку.
+## Compatibility and limitations
 
-При нуле выводит сам YouTube. Для ненулевого смещения или открытого списка текста расширение получает выбранную дорожку YouTube. При смещении оно выводит простой безопасный текст внутри плеера. Для чтения выбранного языка используются недокументированные методы плеера. Узкий перехват `fetch`/XHR касается только ответов `/api/timedtext` на текущем YouTube origin; при необходимости выполняется до трёх дополнительных запросов этой же дорожки. Ни видео, ни исполняемые скрипты не скачиваются.
+- Supported origins are desktop `https://www.youtube.com` and `https://youtube.com`, normal `/watch` pages. Shorts, mobile, embedded/iframe players, Music, YouTube TV and Picture-in-Picture are unsupported.
+- Live streams and videos marked isLiveContent, including some recordings, keep native rendering.
+- Manual, automatic and translated tracks work only when YouTube provides the selected track data. The extension does not perform speech recognition, create translations, download media or bypass access checks.
+- Undocumented player methods, signed URLs and formats may change. Empty, unauthorized, unsupported, partial or over-budget data falls back to native captions. Toggle CC, reselect the track or reload the page if necessary.
+- Native CC off hides the custom layer; ads keep native captions. Custom rendering shows at most three lines. Rolling/append support is approximate.
+- Track/navigation polling can take about 0.4 seconds, and a new track needs loading time. An invalidated context usually cleans up within 0.3 seconds; throttled tabs may take longer. If Chrome has already stopped old scripts, reload the page.
+- Storage failures are shown in the popup; unsaved edits apply only to the current page until storage works again.
+- Input/resource limits protect availability and can reject an unusually complex valid track. See [Security](SECURITY.md).
 
-Обычные, автоматические и автоматически переведённые дорожки обрабатываются, если YouTube предоставляет их данные. Если дорожка недоступна, её формат не распознан либо идёт реклама, исходные субтитры остаются видимыми. Popup сообщает состояние получения дорожки. Отключение CC скрывает и собственный слой.
+Automated tests include controlled player fixtures and a genuinely installed MV3 extension. These do not prove current live YouTube behavior for every video/account. A fresh anonymous attempt at the original test video reached YouTube's sign-in/bot-check gate; complete the live smoke test in your regular browser before store submission.
 
-## Ограничения
+## Development and references
 
-- Проверено на тестовом плеере в настоящем headless Chrome. Ранее версия 1.0.1 проверялась также с обычной дорожкой на живом YouTube. Это не проверка всех роликов, языков и аккаунтов.
-- Версия 1.3.0 проверена на стенде с исполнением собственного service worker через адаптер Chrome API. Дополнительно прочитаны реальные DOM-селекторы, стили и геометрия штатных captions на живом YouTube; новая синхронизация оформления в установленном расширении отдельно не испытывалась.
-- Внутренние методы YouTube, подписи URL и форматы дорожек могут меняться. Некоторые дорожки блокируются проверками YouTube (включая токены доступа), возвращают пустой ответ или загружаются частями. В таком случае смещение не применяется к недоступным репликам; остаётся штатный вывод. Попробуйте выключить/включить CC, выбрать язык заново или обновить страницу.
-- Поддерживается десктопный `/watch` на `https://www.youtube.com` и `https://youtube.com`. Shorts, мобильный сайт, iframe-встраивания, Music, YouTube TV и Picture-in-Picture не поддерживаются.
-- Прямые эфиры и видео с признаком `isLiveContent` (включая некоторые записи эфиров) оставлены на штатном выводе.
-- Без «Стиль YT» собственный слой имеет фиксированное положение снизу и адаптивный размер. С «Стиль YT» доступные стили и положение считываются со штатного слоя. В обоих режимах максимум три строки; полное воспроизведение нескольких окон, перетаскивания и пословного выделения не гарантируется. Поддержка rolling/append автоматических субтитров приближённая.
-- Опрос языка и SPA-переходов занимает до 0,4 секунды; при переключении возможна краткая пауза/старый текст до обнаружения нового состояния. Загрузка новой дорожки требует времени.
-- При отключении/обновлении расширения слой убирается при следующей проверке контекста (обычно до 0,3 секунды; фоновая вкладка может проверяться реже). Если Chrome уже остановил старый скрипт, обновите вкладку для полной очистки.
-- Ошибка хранилища показывается в popup; до её устранения изменение действует только в текущей странице. Если вкладка была закрыта/перенаправлена непосредственно при переключении питания, popup сообщает, что её может потребоваться обновить.
+[Architecture](ARCHITECTURE.md) · [Research](RESEARCH.md) · [Security](SECURITY.md) · [Testing](TESTING.md) · [Contributing](../CONTRIBUTING.md)
 
-## Документация и проверки
-
-- [Исследование двух расширений](RESEARCH.md), включая версии исходников и лицензии.
-- [Архитектура](ARCHITECTURE.md).
-- [Аудит безопасности и разрешения](SECURITY.md).
-- [Проведённые проверки и ручной чек-лист](TESTING.md).
-
-Исходники устанавливаемого расширения находятся только в `extension/`. Игнорируемая `.local/research/` может содержать отдельные репозитории для изучения; они не входят в Git и пакет расширения. Сгенерированные снимки и результаты проверок пишутся в `.local/artifacts/`.
-
-Для разработки нужен Node.js 22+ и Python 3.12+:
-
-```powershell
-npm test
-npm run test:browser
-npm run package
-```
-
-Для браузерных проверок выполните `npm ci`, затем `npx playwright install chromium`. По умолчанию используется браузер Playwright; переменная YSS_CHROME позволяет указать другой исполняемый файл, а YSS_NODE_MODULES — внешний каталог зависимостей при необходимости. Подробные команды — в [CONTRIBUTING.md](../CONTRIBUTING.md). Playwright нужен только для тестов. Все запросы стенда обслуживаются тестовыми обработчиками, без обращения к YouTube.
-
-В `dist/SHA256.json` записаны SHA-256 устанавливаемых файлов. Лицензия собственного кода — [MIT](../LICENSE), упаковщик добавляет её в ZIP.
+Installable sources are in `extension/`. Ignored `.local/research/` holds research clones, `.local/artifacts/` holds results, and `dist/` holds ZIPs and SHA-256 inventories. These local directories are not included in Git or the extension. Project code and original artwork are [MIT-licensed](../LICENSE).
