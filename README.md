@@ -13,6 +13,8 @@
 
 Chrome Manifest V3 · без сервера, аналитики и runtime-зависимостей · настройки только локально.
 
+[Сайт проекта](https://alexeykarss.github.io/yt-subs/) · [Конфиденциальность](https://alexeykarss.github.io/yt-subs/privacy.html)
+
 ## Установить
 
 1. Скачайте **youtube-subtitle-sync.zip** из [последнего релиза](https://github.com/AlexeyKarss/yt-subs/releases/latest) и распакуйте в отдельную папку.
@@ -36,5 +38,6 @@ python tools/package.py
 - [Разработка](CONTRIBUTING.md) · [Архитектура](docs/ARCHITECTURE.md) · [Безопасность](docs/SECURITY.md)
 - [Проверки и их границы](docs/TESTING.md) · [История изменений](CHANGELOG.md) · [MIT](LICENSE)
 - [Внутренний аудит безопасности](docs/SECURITY_AUDIT_2026-10-29.md) · [Сообщить об уязвимости](SECURITY.md)
+- [Комплект Chrome Web Store](store/SUBMISSION.md) — тексты, изображения, ответы анкеты и оставшиеся действия владельца.
 
 Содержимое `extension/` готово к Load unpacked; `dist/` генерируется упаковщиком и не хранится в Git. Локальные исследования и снимки находятся в игнорируемой `.local/`.

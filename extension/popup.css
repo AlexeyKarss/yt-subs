@@ -1,4 +1,5 @@
 :root{color-scheme:dark;font:13px/1.45 system-ui,sans-serif;color:#f1f1f4;background:#17181e}
+.privacy-note{font-size:10px;color:#a4a8b8;margin:5px 0 0;flex-shrink:0}.privacy-note a{color:#c7cbd6;text-underline-offset:2px}.privacy-note a:focus-visible{outline:2px solid #f78083;outline-offset:2px}
 #track-label{margin:0 0 9px;color:#c2c7d5;overflow-wrap:anywhere;flex-shrink:0}
 #power{margin-left:auto;border-radius:20px;padding:4px 11px;font-size:11px;background:#1d4a40;border-color:#407c6d;color:#c6f7e7;min-width:57px}#power[aria-checked="false"]{background:#30323a;border-color:#555966;color:#c4c6d0}
 .header-switches{margin-left:auto;display:flex;gap:7px;align-items:center}#appearance{border-radius:20px;padding:4px 10px;font-size:11px;background:#30323a;border-color:#555966;color:#c4c6d0}#appearance[aria-checked="true"]{background:#1d4a40;border-color:#407c6d;color:#c6f7e7}

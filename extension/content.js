@@ -189,7 +189,8 @@
   const listener = (request, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return;
     if (request?.type === "shutdown") { dispose(); respond({ok: true}); return; }
-    if (sender.tab || sender.url !== `chrome-extension://${chrome.runtime.id}/popup.html`) return;
+    const popupOrigin = `chrome-extension://${chrome.runtime.id}`;
+    if (sender.origin !== popupOrigin || sender.url !== `${popupOrigin}/popup.html`) return;
     if (!["status", "offset", "step", "appearance", "transcript", "align"].includes(request?.type)) return;
     (async () => {
       await navigate();

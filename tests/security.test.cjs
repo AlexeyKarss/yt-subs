@@ -66,6 +66,12 @@ test('manifest and source disallow executable caption sinks and excessive privil
     assert.doesNotMatch(code,/onMessageExternal|sendBeacon\s*\(|import\s*\(/,file);
   }
 });
+test('trusted popup works as a tab; forged origin and other extension pages are rejected',async()=>{
+  const worker=background();await worker.send({type:'power:get'});
+  const sender={id:'fixture-extension',origin:'chrome-extension://fixture-extension',url:'chrome-extension://fixture-extension/popup.html',tab:{id:5},frameId:0};
+  assert.equal((await worker.send({type:'power:get'},{sender})).enabled,true);
+  for(const invalid of [{...sender,origin:'https://www.youtube.com'},{...sender,url:'chrome-extension://fixture-extension/other.html'},{...sender,origin:undefined}])await assert.rejects(worker.send({type:'power:set',enabled:false},{sender:invalid}),/No background receiver/);
+});
 test('public Git candidates contain no common credential patterns or forbidden local paths',()=>{
   const root=path.join(__dirname,'..');
   const files=execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);

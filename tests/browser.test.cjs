@@ -101,7 +101,7 @@ async function check(name, fn) {
       },onChanged:{addListener:f=>storageListeners.push(f),removeListener:f=>{const i=storageListeners.indexOf(f);if(i>=0)storageListeners.splice(i,1);}}}
     };
     window.chrome=api;window.__storage=storage;
-    window.__send=request=>new Promise(resolve=>{let handled=false,answered=false;for(const f of messageListeners){const result=f(request,{id:api.runtime.id,url:`chrome-extension://${api.runtime.id}/popup.html`},value=>{answered=true;resolve(value);});if(result===true||answered)handled=true;}if(!handled)resolve({ok:false,ready:false});});
+    window.__send=request=>new Promise(resolve=>{let handled=false,answered=false;for(const f of messageListeners){const result=f(request,{id:api.runtime.id,origin:`chrome-extension://${api.runtime.id}`,url:`chrome-extension://${api.runtime.id}/popup.html`},value=>{answered=true;resolve(value);});if(result===true||answered)handled=true;}if(!handled)resolve({ok:false,ready:false});});
     window.__changeStorage=changes=>{for(const [key,change]of Object.entries(changes))storage[key]=change.newValue;storageListeners.forEach(f=>f(changes,'local'));};
     window.__originalFetch=window.fetch;window.__originalOpen=XMLHttpRequest.prototype.open;
     const original=Element.prototype.attachShadow;

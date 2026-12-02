@@ -37,11 +37,16 @@ npm ci --ignore-scripts
 npx playwright install chromium
 npm run test:browser
 npm run test:security:browser
+npm run test:extension
 ```
 
 На Linux для установки системных библиотек браузера можно использовать `npx playwright install --with-deps chromium`, как в CI. По умолчанию запускается Chromium из Playwright. Чтобы использовать установленный Chrome, укажите его исполняемый файл в переменной `YSS_CHROME`. Если Playwright уже предоставлен внешним runtime, `YSS_NODE_MODULES` может указывать на его каталог `node_modules`; локальная npm-установка обычно предпочтительнее.
 
-Скриншоты и JSON результатов пишутся в `.local/artifacts/`. Стенд использует настоящий браузер, синтетический плеер, искусственные ответы captions и адаптер Chrome API для реального `background.js`. Он не заменяет ручную проверку установленного расширения на живом YouTube. Не объявляйте Load unpacked, живые дорожки или перезапуск браузера проверенными, если этого не делали.
+Скриншоты и JSON результатов пишутся в `.local/artifacts/`. Обычные стенды используют настоящий браузер, синтетический плеер, искусственные ответы captions и адаптер Chrome API для реального `background.js`. Дополнительный `test:extension` устанавливает настоящий MV3 в отдельный persistent Chromium-профиль с реальными API Chrome, CSP и sender metadata. Он требует именно Playwright Chromium (channel chromium), поскольку обычный Chrome/Edge убрали CLI-флаги sideload. Пользовательский профиль не используется. Всё это не заменяет проверку текущего живого YouTube.
+
+## Материалы магазина
+
+`assets/icon.svg` — исходник собственного значка. `npm run store:assets -- --icons-only` создаёт PNG-иконки. После `npm run test:extension` команда `npm run store:assets` собирает промоизображения из настоящих снимков popup и собственного видео/тестовых реплик. `npm run store:prepare` проверяет размеры/версии/manifest, собирает extension ZIP и комплект `dist/chrome-web-store-submission.zip`, а также обновляет статические страницы из канонической [PRIVACY.md](PRIVACY.md). Изображения в store/assets и статические страницы хранятся в Git; профили, сырые снимки и итоговый комплект — только в .local/ и dist/.
 
 ## Изменения и отчёты об ошибках
 

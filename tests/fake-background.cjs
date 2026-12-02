@@ -40,7 +40,7 @@ function background(seed = {}, hooks = {}) {
     flags = options;
     return new Promise((resolve, reject) => {
       let handled = false;
-      for (const listener of listeners) handled = listener(request, options.sender || {id: chrome.runtime.id, url: `chrome-extension://${chrome.runtime.id}/popup.html`}, result => resolve(clone(result))) === true || handled;
+      for (const listener of listeners) handled = listener(request, options.sender || {id: chrome.runtime.id, origin: `chrome-extension://${chrome.runtime.id}`, url: `chrome-extension://${chrome.runtime.id}/popup.html`}, result => resolve(clone(result))) === true || handled;
       if (!handled) reject(new Error('No background receiver'));
     });
   }

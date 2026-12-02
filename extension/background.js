@@ -50,7 +50,8 @@ let powerQueue = (async () => {
 })();
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
   if (sender.id !== chrome.runtime.id || !["power:get", "power:set", "settings:load", "settings:save"].includes(request?.type)) return;
-  const popup = !sender.tab && sender.url === `chrome-extension://${chrome.runtime.id}/popup.html`;
+  const popupOrigin = `chrome-extension://${chrome.runtime.id}`;
+  const popup = sender.origin === popupOrigin && sender.url === `${popupOrigin}/popup.html`;
   let page = false;
   try { page = sender.tab && sender.frameId === 0 && matches.some(pattern => new URL(sender.url).origin + "/*" === pattern); } catch {}
   if (!popup && !page) return;

@@ -48,3 +48,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run test:security:browser
+      - run: npm run test:extension
+      - run: npm run store:prepare
