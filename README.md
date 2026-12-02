@@ -1,5 +1,8 @@
 # YouTube Subtitle Sync
 
+[![Checks](https://github.com/AlexeyKarss/yt-subs/actions/workflows/checks.yml/badge.svg)](https://github.com/AlexeyKarss/yt-subs/actions/workflows/checks.yml)
+[![CodeQL](https://github.com/AlexeyKarss/yt-subs/actions/workflows/codeql.yml/badge.svg)](https://github.com/AlexeyKarss/yt-subs/actions/workflows/codeql.yml)
+
 **Субтитры YouTube раньше или позже — без перемотки видео.**
 
 - **Z / X** меняют смещение; точное значение и шаг задаются в popup.
@@ -12,9 +15,9 @@ Chrome Manifest V3 · без сервера, аналитики и runtime-за�
 
 ## Установить
 
-1. Скачайте репозиторий и распакуйте его.
+1. Скачайте **youtube-subtitle-sync.zip** из [последнего релиза](https://github.com/AlexeyKarss/yt-subs/releases/latest) и распакуйте в отдельную папку.
 2. Откройте `chrome://extensions` и включите **Режим разработчика**.
-3. Нажмите **Загрузить распакованное расширение**, выберите папку [`extension/`](extension/) и обновите YouTube.
+3. Нажмите **Загрузить распакованное расширение**, выберите распакованную папку и обновите YouTube. Если скачали исходный репозиторий, выбирайте [`extension/`](extension/).
 
 Откройте обычное видео и включите CC. **Плюс** задерживает текст, **минус** показывает раньше. Шаг и смещение относятся к текущему видео; общий выключатель действует на все вкладки YouTube.
 
