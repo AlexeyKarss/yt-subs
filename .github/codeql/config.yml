@@ -1,0 +1,6 @@
+name: Extension security analysis
+paths:
+  - extension
+paths-ignore:
+  - .local
+  - node_modules

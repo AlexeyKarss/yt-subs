@@ -1,0 +1,27 @@
+name: Ошибка
+description: Проблема с синхронизацией, дорожкой или интерфейсом
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Версии Chrome и расширения
+      placeholder: Chrome …, Subtitle Sync …
+    validations:
+      required: true
+  - type: input
+    id: video
+    attributes:
+      label: Публичная ссылка на ролик или video ID
+      description: Не вставляйте подписанный timedtext URL, cookies или токены.
+  - type: input
+    id: track
+    attributes:
+      label: Дорожка, смещение и Стиль YT
+      placeholder: British English; −30 секунд; Стиль YT выключен
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Как воспроизвести
+      description: Шаги, ожидаемый результат и что произошло. На снимках скройте личные данные.
+    validations:
+      required: true

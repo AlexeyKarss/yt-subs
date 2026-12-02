@@ -1,0 +1,39 @@
+# Local research, original task, screenshots and diagnostic output.
+/.local/
+
+# Generated extension packages; publish ZIPs as GitHub Release assets.
+/dist/
+
+# Development dependencies and test reports.
+node_modules/
+playwright-report/
+test-results/
+coverage/
+.nyc_output/
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local configuration and credentials.
+.env
+.env.*
+!.env.example
+.npmrc
+.vscode/
+.idea/
+.codex/
+.agents/
+.aws/
+*.pem
+*.key
+*.crx
+
+# OS and editor files.
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~

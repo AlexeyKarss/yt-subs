@@ -1,0 +1,32 @@
+{
+  "text": [
+    "<script>globalThis.pwned=true</script>",
+    "<img src=https://evil.invalid/pixel onerror=globalThis.pwned=true>",
+    "<svg onload=globalThis.pwned=true><a href=javascript:alert(1)>x</a></svg>",
+    "</span></style><script>globalThis.pwned=true</script>",
+    "<iframe srcdoc=\"<script>parent.pwned=true</script>\"></iframe>",
+    "<math><mtext><img src=x onerror=globalThis.pwned=true></mtext></math>",
+    "<a href=javascript:globalThis.pwned=true>click</a>",
+    "<form id=chrome><input name=runtime></form>",
+    "<style>@import url(https://evil.invalid/css)</style>",
+    "&lt;img src=x onerror=globalThis.pwned=true&gt;",
+    "&#60;script&#62;alert(1)&#60;/script&#62;",
+    "__proto__ constructor prototype",
+    "${globalThis.pwned=true}",
+    "\u0000\u202e\u2066\ud800🌍İßПривет",
+    "a.*(a+)+$[\\]",
+    "normal subtitle"
+  ],
+  "xml": [
+    "<!DOCTYPE transcript SYSTEM 'https://evil.invalid/xxe'><transcript/>",
+    "<!DOCTYPE transcript [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><transcript><text start='0'>&x;</text></transcript>",
+    "<!DOCTYPE transcript [<!ENTITY a 'aaaa'><!ENTITY b '&a;&a;&a;'>]><transcript><text start='0'>&b;</text></transcript>",
+    "<?xml-stylesheet type='text/xsl' href='https://evil.invalid/xsl'?><transcript><text start='0' dur='5'>safe</text></transcript>",
+    "<transcript xmlns:xi='http://www.w3.org/2001/XInclude'><xi:include href='https://evil.invalid/include'/><text start='0' dur='5'>safe</text></transcript>",
+    "<transcript><text start='0' dur='5'>&lt;svg onload=alert(1)&gt;</text></transcript>",
+    "<transcript><text start='0' dur='5'><![CDATA[<img src=x onerror=alert(1)>]]></text></transcript>",
+    "<transcript><text start='NaN' dur='Infinity'>invalid time</text></transcript>",
+    "<transcript><text start='0'>&unknown;</text></transcript>",
+    "<transcript><text></transcript>"
+  ]
+}
