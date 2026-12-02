@@ -11,7 +11,7 @@
   let transcriptRows = [], nodes = new Map(), loadedSignature = null, wantedSignature = null, fetchingTranscript = false;
   let selectedRow = null, activeRows = [];
   let searchTimer;
-  const idleHint = "Два нажатия на реплику — показать её сейчас, без перемотки.";
+  const idleHint = "Click a fragment twice to show it now, without seeking.";
   let current = null, tabId = null, busy = false, pollBusy = false, editRevision = 0;
   let draftVideoId = null;
   let queued = [];
@@ -55,12 +55,12 @@
     }
     if (!filtered.length) {
       const empty = document.createElement("p"); empty.className = "empty";
-      empty.textContent = query ? "Совпадений нет. Попробуйте другое слово." : current?.transcriptMessage || "Для этого видео пока нет текста субтитров.";
+      empty.textContent = query ? "No matches. Try another word." : current?.transcriptMessage || "No transcript is available for this video yet.";
       fragment.append(empty);
     }
     list.replaceChildren(fragment);
     search.disabled = !transcriptRows.length;
-    meta.textContent = transcriptRows.length ? (query ? `Найдено: ${filtered.length} из ${transcriptRows.length}` : `${transcriptRows.length} фрагментов · время исходной дорожки`) : "Текст выбранной дорожки";
+    meta.textContent = transcriptRows.length ? (query ? `Found: ${filtered.length} of ${transcriptRows.length}` : `${transcriptRows.length} fragments · original track time`) : "Selected track transcript";
     markActive(current);
   }
   async function fetchTranscript(state) {
@@ -70,7 +70,7 @@
     try {
       const response = await chrome.tabs.sendMessage(targetTab, {type: "transcript", videoId: state.videoId});
       if (wanted !== wantedSignature || targetTab !== tabId || response?.videoId !== current?.videoId || response.transcriptRevision !== current?.transcriptRevision) return;
-      if (!response.ok || !Array.isArray(response.rows)) throw new Error(response.error || "Не удалось прочитать текст субтитров.");
+      if (!response.ok || !Array.isArray(response.rows)) throw new Error(response.error || "Could not read the transcript.");
       transcriptRows = response.rows; loadedSignature = wanted; renderRows();
       nodes.get(activeRows[0])?.scrollIntoView({block: "center"});
     } catch (err) { if (wanted === wantedSignature) fail(err.message); }
@@ -81,19 +81,19 @@
     powerEnabled = state.enabled !== false;
     powerButton.disabled = powerBusy;
     powerButton.setAttribute("aria-checked", String(powerEnabled));
-    powerButton.textContent = powerEnabled ? "Вкл" : "Выкл";
+    powerButton.textContent = powerEnabled ? "On" : "Off";
     appearanceButton.disabled = !state.ready || powerBusy || busy;
     appearanceButton.setAttribute("aria-checked", String(state.appearanceSync === true));
-    appearanceButton.title = state.appearanceSync ? (state.appearanceState === "synced" ? "Оформление синхронизируется с YouTube. Нажмите, чтобы вернуть обычный вид." : "Ожидается доступный образец YouTube; пока используется обычный вид.") : "Попробовать оформление штатных субтитров YouTube для этого видео";
+    appearanceButton.title = state.appearanceSync ? (state.appearanceState === "synced" ? "Appearance follows YouTube. Click to restore the usual style." : "Waiting for a YouTube caption sample; using the usual style for now.") : "Try YouTube's caption appearance for this video";
     document.body.classList.toggle("is-off", !powerEnabled);
     offset.disabled = reset.disabled = !state.ready;
     if (document.activeElement !== offset) offset.value = state.ready ? C.format(state.offset).replace("−", "-") : "";
     if (document.activeElement !== step) step.value = state.ready ? String(state.step) : "";
     step.disabled = !state.ready;
-    document.getElementById("decrease").textContent = `−${state.step} сек`;
-    document.getElementById("increase").textContent = `+${state.step} сек`;
+    document.getElementById("decrease").textContent = `−${state.step} s`;
+    document.getElementById("increase").textContent = `+${state.step} s`;
     status.textContent = state.message;
-    document.getElementById("track-label").textContent = state.trackLabel ? `Дорожка: ${state.trackLabel}` : "Дорожка не выбрана";
+    document.getElementById("track-label").textContent = state.trackLabel ? `Track: ${state.trackLabel}` : "No track selected";
     const nextSignature = signature(state);
     if (nextSignature !== wantedSignature) {
       wantedSignature = nextSignature; loadedSignature = null; disarm(); transcriptRows = []; renderRows();
@@ -108,17 +108,17 @@
       const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
       const nextTabId = tab?.id;
       const power = await chrome.runtime.sendMessage({type: "power:get"});
-      if (!power?.ok) throw new Error(power?.error || "Не удалось прочитать состояние расширения.");
-      let state = {enabled: power.enabled, ready: false, offset: 0, step: 0.5, videoId: null, message: power.enabled ? "Откройте видео YouTube." : "Выключено. Вмешательство в страницы YouTube отключено.", transcriptMessage: power.enabled ? "Выберите видео с субтитрами." : "Включите расширение переключателем в шапке."};
+      if (!power?.ok) throw new Error(power?.error || "Could not read the extension state.");
+      let state = {enabled: power.enabled, ready: false, offset: 0, step: 0.5, videoId: null, message: power.enabled ? "Open a YouTube video." : "Off. Integration with YouTube pages is disabled.", transcriptMessage: power.enabled ? "Choose a video with captions." : "Use the switch in the header to enable the extension."};
       // Sending a message needs no tabs/activeTab permission; only our matching scripts respond.
       if (power.enabled && nextTabId !== undefined) {
         try {
           const response = await chrome.tabs.sendMessage(nextTabId, {type: "status", transcript: true});
           if (response?.ok) state = response;
-        } catch { state.message = "Откройте видео YouTube. После установки обновите его страницу."; }
+        } catch { state.message = "Open a YouTube video. Reload its page after installing the extension."; }
       }
       if (revision === editRevision && !busy) { tabId = nextTabId; update(state); }
-    } catch { fail("Не удалось прочитать настройки Chrome."); }
+    } catch { fail("Could not read Chrome settings."); }
     finally { pollBusy = false; }
   }
   async function apply(type, value, targetVideo = current?.videoId) {
@@ -131,24 +131,24 @@
     try {
       if (type === "step") {
         const n = C.number(value, true);
-        if (n === null) throw new Error("Введите шаг не меньше 0,001 секунды.");
+        if (n === null) throw new Error("Enter a step of at least 0.001 seconds.");
         const response = await chrome.tabs.sendMessage(tabId, {type: "step", videoId: targetVideo, value: n});
-        if (!response?.ok) throw new Error(response?.error || "Не удалось применить шаг.");
+        if (!response?.ok) throw new Error(response?.error || "Could not apply the step.");
         update(response);
       } else if (type === "appearance") {
         const response = await chrome.tabs.sendMessage(tabId, {type: "appearance", videoId: targetVideo, value});
-        if (!response?.ok) throw new Error(response?.error || "Не удалось изменить оформление.");
+        if (!response?.ok) throw new Error(response?.error || "Could not change the appearance.");
         update(response);
       } else if (type === "align") {
         const response = await chrome.tabs.sendMessage(tabId, {type: "align", videoId: targetVideo, transcriptRevision: value.revision, rowId: value.id});
-        if (!response?.ok) throw new Error(response?.error || "Не удалось применить смещение.");
+        if (!response?.ok) throw new Error(response?.error || "Could not apply the offset.");
         update(response);
-        confirm.textContent = `Реплика совмещена с текущим моментом. Смещение ${C.format(response.offset)} сек.`;
+        confirm.textContent = `Fragment aligned with the current time. Offset: ${C.format(response.offset)} s.`;
       } else {
         const n = C.number(value);
-        if (n === null) throw new Error("Введите корректное число секунд.");
+        if (n === null) throw new Error("Enter a valid number of seconds.");
         const response = await chrome.tabs.sendMessage(tabId, {type: "offset", videoId: targetVideo, value: n});
-        if (!response?.ok) throw new Error(response?.error || "Не удалось применить смещение.");
+        if (!response?.ok) throw new Error(response?.error || "Could not apply the offset.");
         update(response);
       }
     } catch (err) { fail(err.message); }
@@ -180,7 +180,7 @@
     powerBusy = true; powerButton.disabled = true; editRevision++; queued = []; disarm(); fail("");
     try {
       const result = await chrome.runtime.sendMessage({type: "power:set", enabled: !powerEnabled});
-      if (!result?.ok) throw new Error(result?.error || "Не удалось переключить расширение.");
+      if (!result?.ok) throw new Error(result?.error || "Could not toggle the extension.");
       if (result.warning) fail(result.warning);
     } catch (err) { fail(err.message); }
     finally { powerBusy = false; powerButton.disabled = false; void refresh(); }
@@ -190,7 +190,7 @@
     const id = Number(button.dataset.rowId);
     if (selectedRow !== id) {
       disarm(); selectedRow = id; button.classList.add("selected");
-      confirm.textContent = "Показать эту реплику сейчас? Нажмите её ещё раз. Видео останется на месте.";
+      confirm.textContent = "Show this fragment now? Click it again. The video will stay in place.";
       confirm.classList.add("armed");
     } else {
       const selection = {id, revision: current.transcriptRevision}; disarm();

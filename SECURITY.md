@@ -1,9 +1,11 @@
-# Сообщения об уязвимостях
+# Reporting vulnerabilities
 
-Поддерживается текущая версия из `extension/manifest.json`. Перед отчётом обновите расширение и страницу YouTube.
+**English** · [Русский](SECURITY.ru.md)
 
-Для приватного отчёта используйте [Security → Report a vulnerability](https://github.com/AlexeyKarss/yt-subs/security/advisories/new). Private vulnerability reporting включён в репозитории. Не публикуйте подробности эксплуатации в обычных issues.
+The current version in `extension/manifest.json` is supported. Update the extension and YouTube page before reporting.
 
-В приватном отчёте укажите версию расширения/Chrome, минимальный пример субтитров или сообщения, шаги воспроизведения, ожидаемое и фактическое поведение. Не отправляйте cookies, авторизационные заголовки, личные captions или подписанные timedtext URL. Срок ответа пока не гарантируется.
+Use [Security → Report a vulnerability](https://github.com/AlexeyKarss/yt-subs/security/advisories/new) for a private report. Private vulnerability reporting is enabled. Do not post exploitation details in public issues.
 
-[Модель безопасности](docs/SECURITY.md) · [Внутренний аудит 29 октября 2026](docs/SECURITY_AUDIT_2026-10-29.md) · [Воспроизведение проверок](docs/TESTING.md).
+Include extension/Chrome versions, a minimal caption or message payload, reproduction steps, and expected versus actual behavior. Do not send cookies, authorization headers, private transcripts or signed timedtext URLs. No response-time guarantee is currently offered.
+
+[Security model](docs/SECURITY.md) · [Internal audit, October 29, 2026](docs/SECURITY_AUDIT_2026-10-29.md) · [Reproducing checks](docs/TESTING.md).

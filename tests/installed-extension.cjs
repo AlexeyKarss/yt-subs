@@ -65,6 +65,8 @@ const lines=[
   });
   const tabId=await popup.evaluate(async()=> (await chrome.tabs.query({active:true,currentWindow:true}))[0].id);
   await check('real manifest, worker registration, sender checks and popup load',async()=>{
+    assert.equal(await popup.locator('html').getAttribute('lang'),'en');
+    assert.doesNotMatch(await popup.locator('body').innerText(),/[А-Яа-яЁё]/);
     assert.equal(await popup.evaluate(()=>chrome.runtime.getManifest().version),JSON.parse(fs.readFileSync(path.join(root,'extension/manifest.json'))).version);
     const scripts=await worker.evaluate(()=>chrome.scripting.getRegisteredContentScripts());assert.equal(scripts.length,2);
     assert.ok(scripts.some(s=>s.world==='MAIN')&&scripts.some(s=>s.world==='ISOLATED'));
@@ -98,7 +100,7 @@ const lines=[
   await popup.locator('.cue').last().click();await capture('02-search');
   const before=await video.locator('video').evaluate(v=>v.currentTime);
   await popup.locator('.cue').last().click();
-  await popup.waitForFunction(()=>document.getElementById('confirm').textContent.includes('совмещена'));
+  await popup.waitForFunction(()=>document.getElementById('confirm').textContent.includes('aligned'));
   await popup.locator('#search').fill('');await popup.waitForFunction(()=>document.querySelectorAll('.cue').length===12);
   await popup.locator('#go-current').click();await capture('03-align');
   await check('double click aligns the selected row without seeking media',async()=>assert.equal(await video.locator('video').evaluate(v=>v.currentTime),before));

@@ -1,53 +1,50 @@
-# Комплект публикации Chrome Web Store — 1.3.2
+# Chrome Web Store submission kit — 1.3.2
 
-## Что загружать
+**English** · [Русский](SUBMISSION.ru.md)
 
-После `npm run store:assets` и `npm run store:prepare` откройте `dist/chrome-web-store/`.
+## Files and dashboard fields
 
-| Поле Dashboard | Материал |
+After `npm run test:extension`, `npm run store:assets` and `npm run store:prepare`, open `dist/chrome-web-store/`.
+
+| Dashboard field | Material |
 |---|---|
-| Upload item | `youtube-subtitle-sync-1.3.2.zip` — только расширение с manifest в корне |
-| Название, краткое описание, ссылки, категория | `listing.json` |
-| Подробное описание, основной язык русский | `listing-ru.md` — скопировать текст без заголовка |
-| Английское описание, при необходимости | `listing-en.md`; интерфейс остаётся русским |
-| Store icon | `assets/store-icon-128.png` |
-| Screenshots | `assets/01-sync-1280x800.png`, `02-search-1280x800.png`, `03-align-1280x800.png` |
-| Small promo tile | `assets/promo-440x280.png` |
-| Marquee, необязательно | `assets/marquee-1400x560.png` |
-| Privacy practices | `privacy-answers.md` |
-| Test instructions | `reviewer-instructions.md` |
+| Upload item | youtube-subtitle-sync-1.3.2.zip — extension only, manifest at root |
+| Name, short description, URLs, category | listing.json |
+| Full description, default English | listing-en.md — copy the body without the heading |
+| Optional Russian description | listing-ru.md; the interface/screenshots remain English |
+| Store icon | assets/store-icon-128.png |
+| Screenshots | assets/01-sync-1280x800.png, 02-search-1280x800.png, 03-align-1280x800.png |
+| Small promo | assets/promo-440x280.png |
+| Optional marquee | assets/marquee-1400x560.png |
+| Privacy practices | privacy-answers.md |
+| Test instructions | reviewer-instructions.md |
 
-Внешний `dist/chrome-web-store-submission.zip` — весь комплект для передачи/хранения, его нельзя загружать вместо ZIP расширения.
+The outer dist/chrome-web-store-submission.zip contains all materials. Do not upload it as the extension package; use the versioned extension ZIP inside it.
 
-## Публичные ссылки
+## Public URLs
 
-- Сайт: https://alexeykarss.github.io/yt-subs/
-- Политика: https://alexeykarss.github.io/yt-subs/privacy.html
-- Поддержка: https://github.com/AlexeyKarss/yt-subs/issues
-- Код: https://github.com/AlexeyKarss/yt-subs
+- Homepage: https://alexeykarss.github.io/yt-subs/
+- Privacy: https://alexeykarss.github.io/yt-subs/privacy.html
+- Support: https://github.com/AlexeyKarss/yt-subs/issues
+- Source: https://github.com/AlexeyKarss/yt-subs
+- Policy source/backup: https://github.com/AlexeyKarss/yt-subs/blob/main/PRIVACY.md
 
-Перед отправкой откройте сайт и политику без авторизации. Если Pages ещё разворачивается, дождитесь успешной загрузки. Резервный исходник политики: https://github.com/AlexeyKarss/yt-subs/blob/main/PRIVACY.md.
+Open the public homepage/policy without authentication before submitting. If Pages is still deploying, wait until the links work.
 
-## Действия владельца
+## Owner steps
 
-1. Войти в свой Google-аккаунт на https://chrome.google.com/webstore/devconsole и зарегистрировать аккаунт разработчика, если его ещё нет. Самостоятельно проверить разовый сбор, контактный email и требования подтверждения аккаунта. Пароли, 2FA-коды и платёжные данные в чат не передавать.
-2. Заполнить обязательные сведения издателя, двухэтапную защиту и, если Dashboard требует, статус trader/non-trader и связанные проверки. Эти личные/юридические сведения нельзя достоверно заполнить за владельца.
-3. Нажать New item, загрузить ZIP расширения, заполнить карточку материалами выше. Рекомендуемая категория: Tools; цена Free. Не заявлять официальную связь с Google/YouTube.
-4. В Privacy practices перенести single purpose и обоснования storage/scripting/двух YouTube origins. Remote code: No. Сверить категории данных и заверения со своим фактическим использованием проекта; локальная обработка тоже раскрывается.
-5. Выбрать Public или Unlisted и регионы распространения по своему решению. Для публичного проекта подготовлен вариант Public; одинаковые правила модерации действуют и для Unlisted.
-6. Выполнить живой smoke-test на доступном обычном YouTube-видео с CC: +5/−5, Z/X, поиск, два нажатия без seek, сброс, переключение дорожки и off/on. Автоматический тест на собственном стенде не заменяет проверку текущего YouTube.
-7. Перед Submit for review проверить финальные данные издателя, ссылки, скриншоты, описания и версию 1.3.2. Если нужно контролировать дату выхода, использовать deferred publishing / публикацию вручную после проверки.
+1. Sign in at https://chrome.google.com/webstore/devconsole. Register a developer account if needed; personally check the one-time fee, contact email and account-verification requirements. Do not send passwords, 2FA or payment details in chat.
+2. Provide required publisher details, two-step protection and any Dashboard-requested trader/non-trader status/verification. These personal/legal details cannot be truthfully invented for the owner.
+3. Create a new item, upload the extension ZIP and fill the listing from the files above. Default language English, suggested category Tools, price Free. Do not imply official Google/YouTube affiliation.
+4. Fill single purpose and storage/scripting/YouTube-host justifications. Remote code: No. Review the data-use categories against actual behavior; local handling is disclosed too. The owner personally confirms certifications.
+5. Choose Public or Unlisted and distribution regions. Public is prepared for this open-source project; both visibility modes undergo policy review.
+6. Smoke-test a current ordinary YouTube video with CC: +5/-5, Z/X, search, two clicks without seek, reset, track changes and off/on. An anonymous automated attempt hit YouTube's sign-in/bot-check gate; use your regular browser rather than bypassing it.
+7. Check publisher data, links, English screenshots/descriptions, privacy fields and version 1.3.2 before Submit for review. Deferred/manual publishing after approval is available if you want to control release timing.
 
-Подготовка этого комплекта не означает, что аккаунт зарегистрирован, сбор оплачен или расширение отправлено Google на модерацию. Решение о публикации принимает Google. После создания карточки стоит добавить её постоянный URL в README и сайт.
+Preparing this kit does not register/pay for an account, submit to Google or guarantee approval. After an item exists, add its permanent store URL to README and the homepage.
 
-## Проверки комплекта
+## Provenance and checks
 
-`store:prepare` проверяет совпадение версий, длину кратких описаний, пути manifest, размеры/формат PNG, наличие политики и шаблонов; создаёт инвентарь SHA-256 и ZIP комплекта. Происхождение изображений: собственный SVG, собственное видео/реплики и неизменённые пиксели настоящего popup установленного расширения. Снимки не заявляют тест живого YouTube.
+store:prepare checks versions, short-description length, icon paths/dimensions, RGB screenshots/promos, policy and listing files, then creates SHA-256 inventory and the handoff ZIP. Artwork uses an original SVG, original video/captions and unmodified screenshots of the genuinely installed extension. Demo captures are not represented as a live YouTube compatibility test.
 
-Основные источники требований:
-- https://developer.chrome.com/docs/webstore/prepare
-- https://developer.chrome.com/docs/webstore/images
-- https://developer.chrome.com/docs/webstore/cws-dashboard-listing
-- https://developer.chrome.com/docs/webstore/cws-dashboard-privacy
-- https://developer.chrome.com/docs/webstore/program-policies/user-data-faq
-- https://developer.chrome.com/docs/webstore/register
+Google references: [Preparation](https://developer.chrome.com/docs/webstore/prepare), [Images](https://developer.chrome.com/docs/webstore/images), [Listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [Privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [User data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [Developer registration](https://developer.chrome.com/docs/webstore/register).

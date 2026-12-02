@@ -1,11 +1,11 @@
-## Что меняется и зачем
+## What changes and why
 
-Опишите проблему и итоговое поведение.
+Describe the problem and resulting behavior.
 
-## Проверка
+## Validation
 
-Укажите выполненные проверки и их результат. Отдельно отметьте, если проверяли установленное расширение на живом YouTube.
+List the checks run and their results. State separately whether you tested the installed extension on live YouTube.
 
-## Ограничения
+## Limitations
 
-Укажите известные ограничения и изменения разрешений или обработки данных, если они есть.
+Note known limitations and any changes to permissions or data handling.

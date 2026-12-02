@@ -10,7 +10,7 @@ const results=[];let browser;
 const deadline=setTimeout(()=>{console.error('Security browser deadline exceeded');process.exit(1);},90000);deadline.unref();
 async function check(name,fn){const start=performance.now();await fn();results.push({name,ms:Math.round(performance.now()-start)});console.log(`PASS ${name}`);}
 (async()=>{
-  browser=await chromium.launch({headless:true,...(process.env.YSS_CHROME?{executablePath:process.env.YSS_CHROME}:{})});
+  browser=await chromium.launch({channel:'chromium',headless:true,...(process.env.YSS_CHROME?{executablePath:process.env.YSS_CHROME}:{})});
   const context=await browser.newContext(),errors=[],requests=[];
   context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   await context.route('**/*',route=>{

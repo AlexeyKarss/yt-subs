@@ -157,7 +157,7 @@
     }
     async remote(type, fields) {
       const response = await this.send({type, ...fields});
-      if (!response?.ok) throw new Error(response?.error || "Не удалось сохранить настройки.");
+      if (!response?.ok) throw new Error(response?.error || "Could not save settings.");
       return response.settings;
     }
     clean(value) {

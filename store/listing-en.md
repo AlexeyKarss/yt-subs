@@ -13,7 +13,7 @@ Features:
 - Optional native-style matching, disabled by default, with fallback to the extension's usual appearance.
 - A global switch that removes active page integration and stops new injection while off.
 
-Enable CC on a normal YouTube video, open the extension, and enter an offset. Use Z/X outside editable fields, or find a phrase and click its fragment twice. The current interface is in Russian.
+Enable CC on a normal YouTube video, open the extension, and enter an offset. Use Z/X outside editable fields, or find a phrase and click its fragment twice. The interface is in English.
 
 Privacy:
 Captions, searches and interface actions are processed on your device. Chrome stores the enabled flag and settings for up to ten adjusted YouTube video IDs. Additional HTTPS caption requests may go to YouTube itself, using ordinary same-origin browser authentication and transient signed caption URLs. This data is not sent to the developer. There is no analytics, advertising or developer backend. See the privacy policy for details.

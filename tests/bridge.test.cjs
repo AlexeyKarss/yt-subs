@@ -79,8 +79,8 @@ test('XHR wrapper preserves arguments and cleanup restores original functions',(
 test('track label uses YouTube names, flags ASR/translation, falls back and clears missing track',()=>{
   for(const [options,expected]of [
     [{name:{simpleText:'British English'}},'British English'],
-    [{name:{runs:[{text:'English'}]},kind:'asr'},'English · автосубтитры'],
-    [{name:{simpleText:'English'},translation:'ru',translatedName:{simpleText:'Русский'}},'English → Русский (автоперевод)'],
+    [{name:{runs:[{text:'English'}]},kind:'asr'},'English · auto-generated'],
+    [{name:{simpleText:'English'},translation:'ru',translatedName:{simpleText:'Русский'}},'English → Русский (auto-translated)'],
     [{},'en'],[{ready:false},'']
   ]) assert.equal(harness(options).sent.findLast(x=>x.type==='state').trackLabel,expected);
 });

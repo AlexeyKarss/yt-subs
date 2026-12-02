@@ -2,6 +2,7 @@ name: Checks
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
   schedule:
@@ -9,6 +10,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unit-and-package:
@@ -45,7 +50,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=low
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium --no-shell
       - run: npm run test:browser
       - run: npm run test:security:browser
       - run: npm run test:extension

@@ -42,7 +42,7 @@
       ready = true;
       enableBridge(); render();
     } catch {
-      if (token === generation) { ready = true; storageError = "Не удалось прочитать локальные настройки."; }
+      if (token === generation) { ready = true; storageError = "Could not read local settings."; }
     }
   }
   function attach() {
@@ -97,7 +97,7 @@
     osdTimer = setTimeout(() => osd?.classList.remove("visible"), 1250);
   }
   async function setOffset(value, show = false) {
-    if (!id || !ready || supportedVideo() !== id || C.number(value) === null) throw new Error("Видео ещё не готово.");
+    if (!id || !ready || supportedVideo() !== id || C.number(value) === null) throw new Error("The video is not ready yet.");
     const target = id, token = generation;
     offset = value; storageError = "";
     enableBridge(); render(); if (show) showOSD();
@@ -107,27 +107,27 @@
     pendingWrites.set(target, (pendingWrites.get(target) || 0) + 1);
     pendingSettings.set(target, {offset: value, step: valueStep, appearanceSync: valueAppearance});
     try { await settings.saveOffset(target, value, valueStep, valueAppearance); }
-    catch (err) { if (token === generation) storageError = "Изменение применено, но не сохранено. Проверьте хранилище Chrome."; throw err; }
+    catch (err) { if (token === generation) storageError = "Applied but not saved. Check Chrome storage."; throw err; }
     finally { const count = pendingWrites.get(target) - 1; if (count) pendingWrites.set(target, count); else { pendingWrites.delete(target); pendingSettings.delete(target); } }
   }
   function status() {
     let message = "";
-    if (!id) message = "Откройте обычное видео YouTube (/watch).";
-    else if (!ready) message = "Загрузка настроек…";
+    if (!id) message = "Open a regular YouTube video (/watch).";
+    else if (!ready) message = "Loading settings…";
     else if (storageError) message = storageError;
-    else if (offset === 0) message = "Стандартные тайминги YouTube.";
-    else if (live) message = "Прямые эфиры не поддерживаются. Показаны штатные субтитры.";
-    else if (!selected) message = "Включите субтитры кнопкой CC и выберите язык.";
+    else if (offset === 0) message = "Standard YouTube timing.";
+    else if (live) message = "Live streams are not supported. Showing native captions.";
+    else if (!selected) message = "Enable CC and select a caption language.";
     else if (error) message = error;
     else if (!cues.length) message = Date.now() - loadingSince > 15000 ?
-      "Дорожка недоступна. Выключите и включите CC; показаны штатные субтитры." : "Загрузка дорожки субтитров…";
-    else message = "Смещение применяется при включённых CC.";
+      "Track unavailable. Toggle CC off and on; showing native captions." : "Loading caption track…";
+    else message = "Offset applies while CC is enabled.";
     const cc = player?.querySelector(".ytp-subtitles-button")?.getAttribute("aria-pressed") === "true";
     const visible = Boolean(cc && video && !live && !player?.classList.contains("ad-showing") && !player?.classList.contains("ad-interrupting"));
     return {enabled: true, videoId: id, offset, step, appearanceSync, appearanceState: appearance?.state || "off", ready: ready && Boolean(id), message, trackLabel,
       transcriptRevision: `${transcriptSession}:${transcriptRevision}`, transcriptCount: rows.length,
-      transcriptMessage: live ? "Текст прямых эфиров недоступен." : !selected ? "Включите CC и выберите язык субтитров." :
-        error || (rows.length ? "" : Date.now() - loadingSince > 15000 ? "Не удалось получить текст. Выключите и включите CC." : "Получение текста выбранной дорожки…"),
+      transcriptMessage: live ? "Live-stream transcripts are not available." : !selected ? "Enable CC and select a caption language." :
+        error || (rows.length ? "" : Date.now() - loadingSince > 15000 ? "Could not load the transcript. Toggle CC off and on." : "Loading the selected track transcript…"),
       activeRowIds: visible ? [...new Set(C.activeCues(cues, video.currentTime, offset).map(c => c.rowId))] : []};
   }
   function onKey(event) {
@@ -178,7 +178,7 @@
       const parsed = C.parseBody(data.body);
       if (!parsed.length) throw new Error("No captions");
       cues = parsed; rows = C.transcript(cues); transcriptRevision++; error = "";
-    } catch { error = "Формат дорожки не поддерживается. Показаны штатные субтитры."; clearTrack(); }
+    } catch { error = "Unsupported track format. Showing native captions."; clearTrack(); }
     lastBody = data.body; render();
   }
   async function onStorage(changes, area) {
@@ -196,23 +196,23 @@
       await navigate();
       if (request.transcript === true || request.type === "transcript") { transcriptUntil = Date.now() + 2500; enableBridge(); }
       if (request.type === "offset") {
-        if (request.videoId !== id) throw new Error("Видео изменилось. Повторите ввод.");
-        const value = C.number(request.value); if (value === null) throw new Error("Введите корректное число секунд.");
+        if (request.videoId !== id) throw new Error("The video changed. Enter the value again.");
+        const value = C.number(request.value); if (value === null) throw new Error("Enter a valid number of seconds.");
         await setOffset(value);
       } else if (request.type === "step") {
-        if (!id || !ready || request.videoId !== id) throw new Error("Видео изменилось. Повторите ввод.");
-        const value = C.number(request.value, true); if (value === null) throw new Error("Шаг должен быть не меньше 0,001 секунды.");
+        if (!id || !ready || request.videoId !== id) throw new Error("The video changed. Enter the value again.");
+        const value = C.number(request.value, true); if (value === null) throw new Error("The step must be at least 0.001 seconds.");
         step = value; storageError = "";
         await persist(id, offset, value, generation);
       } else if (request.type === "appearance") {
-        if (!id || !ready || request.videoId !== id || typeof request.value !== "boolean") throw new Error("Видео изменилось. Повторите выбор оформления.");
+        if (!id || !ready || request.videoId !== id || typeof request.value !== "boolean") throw new Error("The video changed. Choose the appearance setting again.");
         appearanceSync = request.value; appearance?.setEnabled(appearanceSync); storageError = ""; render();
         await persist(id, offset, step, generation);
       } else if (request.type === "align") {
-        if (request.videoId !== id || request.transcriptRevision !== `${transcriptSession}:${transcriptRevision}`) throw new Error("Дорожка изменилась. Выберите фрагмент заново.");
+        if (request.videoId !== id || request.transcriptRevision !== `${transcriptSession}:${transcriptRevision}`) throw new Error("The track changed. Select the fragment again.");
         const row = rows.find(row => row.id === request.rowId);
-        if (!row || !video || !selected || live) throw new Error("Фрагмент больше недоступен.");
-        if (player.classList.contains("ad-showing") || player.classList.contains("ad-interrupting")) throw new Error("Дождитесь окончания рекламы и выберите фрагмент заново.");
+        if (!row || !video || !selected || live) throw new Error("This fragment is no longer available.");
+        if (player.classList.contains("ad-showing") || player.classList.contains("ad-interrupting")) throw new Error("Wait for the ad to finish, then select the fragment again.");
         await setOffset(C.alignOffset(video.currentTime, row), true);
       }
       return {ok: true, ...status(), ...(request.type === "transcript" ? {rows} : {})};

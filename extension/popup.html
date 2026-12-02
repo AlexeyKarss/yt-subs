@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,29 +7,29 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header><span class="mark" aria-hidden="true">CC</span><h1>Subtitle Sync</h1><div class="header-switches"><button id="appearance" type="button" role="switch" aria-checked="false" aria-label="Синхронизация оформления с YouTube" title="Попробовать оформление штатных субтитров YouTube для этого видео" disabled>Стиль YT</button><button id="power" type="button" role="switch" aria-checked="true" aria-label="Расширение для всех вкладок YouTube" title="Включить или выключить для всех вкладок YouTube" disabled>Вкл</button></div></header>
+  <header><span class="mark" aria-hidden="true">CC</span><h1>Subtitle Sync</h1><div class="header-switches"><button id="appearance" type="button" role="switch" aria-checked="false" aria-label="Match YouTube caption appearance" title="Try YouTube's caption appearance for this video" disabled>YT style</button><button id="power" type="button" role="switch" aria-checked="true" aria-label="Extension enabled for all YouTube tabs" title="Turn the extension on or off for all YouTube tabs" disabled>On</button></div></header>
   <main>
     <div class="settings"><div>
-    <label for="step">Шаг Z / X</label>
-    <div class="field"><input id="step" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" disabled><span>сек</span></div>
+    <label for="step">Z / X step</label>
+    <div class="field"><input id="step" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" disabled><span>s</span></div>
     </div><div>
-    <label for="offset">Смещение субтитров</label>
-    <div class="field"><input id="offset" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" disabled aria-describedby="meaning"><span>сек</span></div>
+    <label for="offset">Subtitle offset</label>
+    <div class="field"><input id="offset" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" disabled aria-describedby="meaning"><span>s</span></div>
     </div></div>
-    <p class="hint" id="meaning">Для этого видео · + позже / − раньше</p>
+    <p class="hint" id="meaning">This video · + later / − earlier</p>
     <div class="actions"><div class="keys"><span><kbd>Z</kbd> <span id="decrease">−0.5</span></span><span><kbd>X</kbd> <span id="increase">+0.5</span></span></div>
-    <button id="reset" disabled>Сбросить</button></div>
-    <p id="status" role="status" aria-live="polite">Подключение к видео…</p>
+    <button id="reset" disabled>Reset</button></div>
+    <p id="status" role="status" aria-live="polite">Connecting to video…</p>
     <p id="error" role="alert" hidden></p>
     <section class="transcript" aria-labelledby="transcript-title">
-      <div class="transcript-heading"><h2 id="transcript-title">Текст субтитров</h2><button id="go-current" disabled>К текущему</button></div>
-      <p id="track-label" class="hint" aria-live="polite">Дорожка не выбрана</p>
-      <input id="search" type="search" placeholder="Найти в субтитрах…" aria-label="Поиск по субтитрам" autocomplete="off" disabled>
-      <p id="transcript-meta" class="hint" role="status">Получение текста…</p>
-      <div id="transcript-list" tabindex="0" role="region" aria-label="Фрагменты субтитров"></div>
-      <p id="confirm" role="status" aria-live="polite">Два нажатия на реплику — показать её сейчас, без перемотки.</p>
+      <div class="transcript-heading"><h2 id="transcript-title">Transcript</h2><button id="go-current" disabled>Current</button></div>
+      <p id="track-label" class="hint" aria-live="polite">No track selected</p>
+      <input id="search" type="search" placeholder="Search subtitles…" aria-label="Search subtitles" autocomplete="off" disabled>
+      <p id="transcript-meta" class="hint" role="status">Loading transcript…</p>
+      <div id="transcript-list" tabindex="0" role="region" aria-label="Subtitle fragments"></div>
+      <p id="confirm" role="status" aria-live="polite">Click a fragment twice to show it now, without seeking.</p>
     </section>
-    <p class="privacy-note">Обработка локально · <a href="https://alexeykarss.github.io/yt-subs/privacy.html" target="_blank" rel="noopener noreferrer">Конфиденциальность</a></p>
+    <p class="privacy-note">Processed on device · <a href="https://alexeykarss.github.io/yt-subs/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a></p>
   </main>
   <script src="core.js"></script><script src="popup.js"></script>
 </body>

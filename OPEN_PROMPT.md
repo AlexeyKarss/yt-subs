@@ -1,145 +1,93 @@
-# OPEN PROMPT — YouTube Subtitle Sync
+# OPEN PROMPT — reproduce YouTube Subtitle Sync
 
-Это открытое задание для агента, позволяющее воспроизвести **функциональность и архитектуру** проекта с нуля. Оно не обещает побайтово одинаковый код: результат зависит от агента и изменений YouTube. Задание описывает итоговое поведение версии 1.3.2, включая изменения относительно первоначального ТЗ.
+**English** · [Русский](OPEN_PROMPT.ru.md)
 
-Для подготовки магазина добавь собственные PNG-иконки 16/32/48/128 из SVG, публичную двуязычную политику, ссылку из popup, тексты карточки/анкеты и демонстрационные снимки настоящего интерфейса без чужого видеоконтента. Проверяй реально установленный MV3 в отдельном Chromium-профиле. Определяй доверенный popup по точным extension origin и URL, а не отсутствию sender.tab: у extension page во вкладке этот объект присутствует. Контент со страницы по-прежнему не должен получать привилегированные команды. Пакет магазина должен отделять extension ZIP от внешнего комплекта материалов; подтверждения аккаунта/платежей и финальную отправку выполняет владелец.
+This is an open agent task for reproducing the project's functionality and architecture from scratch. It does not promise byte-identical output: implementations and YouTube internals change. Target version: 1.3.2. Use English for the interface, primary documentation, homepage and store screenshots. Retain Russian document alternatives and a bilingual privacy policy.
 
-Скопируйте текст ниже в новый пустой проект и поручите агенту выполнить его целиком.
+## 1. Product and deliverables
 
----
+Build a minimal Chrome Manifest V3 extension that manually shifts an available YouTube caption track, without seeking, pausing/resuming or changing video speed/audio. Use vanilla HTML/CSS/JavaScript, no runtime npm dependencies, backend, telemetry, ads, account or remote executable assets. Ship an unpacked-ready extension folder, documentation, tests, a reproducible ZIP and SHA-256 inventory.
 
-Разработай готовое к локальной установке расширение **YouTube Subtitle Sync** для Google Chrome. Работай до завершения реализации, доступных проверок, документации и ZIP-пакета. Не ограничивайся планом. Если проверить что-то невозможно, укажи это точно и сохрани рабочий результат.
+Support regular desktop /watch pages on exactly https://www.youtube.com and https://youtube.com. Do not claim Shorts, mobile, embedded/iframe, Music, YouTube TV, Picture-in-Picture or live-stream support. Preserve native captions whenever custom rendering cannot safely operate. Do not bypass YouTube access checks.
 
-## 1. Продукт
+## 2. Timing, numeric input and shortcuts
 
-Проблема: субтитры YouTube опережают речь или запаздывают, иногда начиная с середины видео. Пользователь должен менять время субтитров прямо во время просмотра, без скачивания видео, перемотки, перезагрузки страницы и серверной части.
+- For media time t and offset d, show cues active at t − d. Positive delays captions; negative shows them earlier. Do not implement caption delay with timers that drift after pause/seek/rate changes.
+- Accept finite signed decimal/scientific values, comma or decimal point and Unicode minus. No artificial ±600 ceiling or maximum step. Limit numeric strings to 128 characters; step is at least 0.001 seconds, default 0.5. Round ordinary values to milliseconds without overflowing large numbers. Reject NaN/Infinity and preserve the current value on arithmetic overflow.
+- Physical Z decreases and X increases offset. Leave A/D to YouTube's 360° WASD controls. Require trusted browser key events; ignore modifiers, repeat/held keys, IME/composition, already consumed keys and editable fields including shadow/ARIA editors through composedPath. Do not log general keystrokes.
+- Show one in-player offset OSD, updated in place and hidden 1.25 seconds after the last edit; support fullscreen and reduced motion. Do not intercept input outside supported/ready videos or during ads.
 
-Используй Manifest V3, vanilla JavaScript, HTML и CSS. Никаких runtime-зависимостей, аналитики, телеметрии, внешних шрифтов, удалённо исполняемого кода, eval, облачной синхронизации и сторонних API. Допустимы обычные авторизованные запросы выбранной дорожки к самому YouTube.
+## 3. Compact popup
 
-Рабочая область: только HTTPS `www.youtube.com` и `youtube.com`, верхний документ, десктопный `/watch?v=<videoId>`. Shorts, iframe-плееры, Music, мобильный сайт, Picture-in-Picture и прямые эфиры не входят в поддержку. Если доступность/формат дорожки не позволяют смещение, оставляй штатные captions и сообщай понятное состояние.
+- Approximately 440×600 px, dark readable UI, compact header with original CC branding, YT style and On/Off switches.
+- Step on the left, Subtitle offset on the right, with seconds units, + later / − earlier explanation, Z/X hints and Reset. Apply valid edits immediately without a save button. Keep focused drafts from being overwritten by status polling.
+- Poll status at about 500 ms, avoid overlapping requests, bind drafts/actions to the original video ID and serialize rapid writes. Show loading, unsupported/live, missing-CC/track, unavailable data and storage errors in English. Reset means zero/native timing.
+- Track label comes from YouTube metadata, with bounded text-only names and English auto-generated/auto-translated markers. Preserve provider language names and caption content as supplied.
+- Include a user-initiated public privacy link; no remote fonts or libraries. Keep accessible labels, keyboard focus and status/error announcements.
 
-## 2. Смещение и управление
+## 4. Transcript and alignment
 
-- Время поиска реплики: **`video.currentTime − offset`**. `+60` задерживает текст на минуту, `−60` показывает раньше. Ноль возвращает штатный вывод YouTube.
-- Искусственного предела ±600 нет. Принимай конечные числа, дроби, точку/запятую, обычный и типографский минус, научную запись. Обычные значения округляй до 0,001 секунды. Не допускай Infinity и переполнения арифметики.
-- Физическая **Z** уменьшает смещение, **X** увеличивает. По умолчанию шаг 0,5 секунды, минимум 0,001, искусственного верхнего предела нет.
-- A/D оставь YouTube: они используются в WASD-управлении 360°-видео. Не перехватывай стандартные команды плеера, модификаторы, уже обработанные события, IME, удержание, ввод в input/textarea/select/contenteditable и ARIA-редакторах. Учитывай composedPath и потерю фокуса.
-- Одно отдельное нажатие — один шаг. Быстрые нажатия не должны терять изменения или откатываться из-за асинхронного storage.
-- Одна компактная OSD-плашка внутри плеера: `Subtitle offset: +25s`. Обновлять на каждом нажатии, перезапускать таймер, скрывать через 1,25 секунды. Не перекрывать текст/основные контролы и не перехватывать указатель. Поддержать fullscreen.
-- Пауза, seek, изменение скорости и коррекция с середины видео должны следовать медиавремени, без очереди setTimeout для текста.
+- Display all received text of the selected track with original timestamps, safe scrolling and a current-fragment highlight that does not constantly steal the scroll position. Current clears search as needed and scrolls to the active row.
+- Case-insensitive string search filters the whole received transcript. Use text nodes and mark elements, never HTML interpolation or a regular expression built from user input. Debounce 120 ms and cap mark nodes at 5,000 per render without limiting which text is searched.
+- First click on a fragment only selects it and shows: Show this fragment now? Click it again. The video will stay in place. A second click on that same selected row aligns it to media time at execution. Do not seek/pause/resume.
+- Search, Escape, another video/track or a new content session disarm selection. Use a session UUID and track revision; reject obsolete align commands and alignment during ads.
+- Group progressive ASR reveals into readable rows and align inside the final full-text fragment, normally about 50 ms after its anchor. Current highlighting and rendering share active-cue logic.
+- Allow transcript loading at zero offset while native rendering continues. Popup status extends loading permission for 2.5 seconds; text is memory-only. Fetch full rows only on revision changes. Partial tracks provide only received data.
 
-## 3. Popup
+## 5. Per-video memory and independent tabs
 
-Русскоязычный интерфейс примерно 440×600 CSS px, без UI-библиотек:
+- Offset, step and appearance preference affect only the current video in the current tab. Other open tabs, even for the same ID, retain their current values.
+- Persist at most ten video IDs with nonzero offsets in chrome.storage.local, with step and appearanceSync. Zero removes the entire record. Watching at zero adds no record; changes to step/style at zero are session-only. Defaults are 0, 0.5 and false.
+- Restore remembered values on reopen/SPA navigation. Applying or restoring a record makes it MRU; adding an eleventh evicts the least recently applied record without changing open tabs. The last saved same-ID record is used next time, without forcing a current-tab synchronization.
+- A central worker queue serializes cross-tab storage writes, survives rejected operations and reports failures. Old offset keys migrate once, delete obsolete keys and retain at most ten entries; historical order of old records without timestamps cannot be recovered exactly.
+- Use one offset for the whole video, without segment timing maps or cloud sync.
 
-- Компактная шапка: CC/название, **«Стиль YT»**, общий **Вкл/Выкл**.
-- Компактные поля: **шаг Z/X слева**, **смещение справа**. Подсказка знака, клавиш и Reset.
-- Корректное число применяется при вводе; Enter/выход из поля также подтверждают. Некорректный ввод не сохраняется. Не перезаписывай поле, пока в нём печатают.
-- Состояние активной вкладки обновляется, примерно каждые 500 мс. Без видео или при выключении поля недоступны; не показывай значения чужого ролика.
-- Изменение шага не меняет смещение. Для шага, смещения и применения реплики проверяй video ID, чтобы старое действие не попало в новый ролик после навигации.
+## 6. Genuine global power switch
 
-## 4. Текст субтитров
+Use only storage and scripting permissions and the two exact HTTPS YouTube host patterns. No all-sites, activeTab/tabs/webRequest permission, external message handlers, OAuth scope, iframe injection or web-accessible script.
 
-- Покажи весь **полученный** текст выбранной дорожки в прокручиваемом списке с её исходными таймкодами. Не называй частичный ответ полной дорожкой.
-- Над поиском покажи название дорожки из YouTube, например British English; при отсутствии имени — код языка. ASR и автоматический перевод должны быть отмечены, включая направление перевода.
-- Поиск без учёта регистра фильтрует реплики, безопасно подсвечивает совпадения и показывает количество результатов. Не используй ввод как HTML или исполняемое регулярное выражение.
-- Зелёным отмечай фрагмент, активный **с учётом смещения**. «К текущему» возвращает к нему, при необходимости очищая поиск. Опрос статуса не сбрасывает ручную прокрутку.
-- Первое нажатие на реплику выделяет её жёлтым и сообщает: **«Показать эту реплику сейчас? Нажмите её ещё раз. Видео останется на месте.»** Смещение пока не меняется.
-- Повторное нажатие на ту же реплику вычисляет смещение по актуальному времени видео и показывает её сейчас. Не меняй currentTime, состояние паузы или playbackRate. Внутри интервала можно выбрать небольшой запас около 50 мс; для прогрессивных ASR-слов привязывайся к моменту полного текста строки.
-- Поиск, другой выбор, Escape и смена видео/дорожки отменяют предварительное подтверждение. В content script проверяй ID, ревизию дорожки и ID реплики. Ревизия должна отличаться после reload. Во время рекламы применение реплики запрещено.
-- Текст доступен при нулевом смещении: открытый popup может запросить дорожку, а видео продолжает использовать родной renderer. После закрытия popup интерес к загрузке текста истекает примерно через 2,5 секунды. Не пересылай всю дорожку при каждом опросе статуса.
+Do not use static content_scripts. The worker dynamically registers MAIN and ISOLATED scripts only while on; before registration it reads power and restricts local storage to TRUSTED_CONTEXTS. Off unregisters future injection and removes owned DOM, styles/classes, listeners, timers, namespaces and pending requests from existing tabs. Restore fetch/XHR only if still owned; disposed references retained by others must be passthrough. New/reloaded pages while off receive no bootstrap script. On reconnects existing supported pages, without duplicate handlers or deleting memory.
 
-## 5. Независимость вкладок и память
+Initial power races, invalidated contexts, closed/navigating tabs and other-extension wrappers need graceful cleanup/fallback. A tab may need reloading if Chrome already stopped its old scripts; do not overwrite another extension's newer wrapper.
 
-- Шаг, смещение и «Стиль YT» относятся к текущему видео текущей вкладки. Другие вкладки не должны принудительно менять свои параметры, даже если в них тот же video ID.
-- Общая локальная память содержит **не более 10 video ID с ненулевым смещением**, свежие первыми. Запись: `{id, offset, step, appearanceSync}`.
-- Ноль удаляет запись. Видео без смещения не запоминается. Изменённый шаг или стиль при нуле живёт только в текущем просмотре и не создаёт запись.
-- Повторное открытие/применение записи и изменение её параметров делают её свежей; одиннадцатая вытесняет самую старую. Активная вкладка при вытеснении не сбрасывается.
-- Новый незапомненный ролик: offset 0, step 0,5, appearanceSync false. Возврат по SPA, reload и новое открытие берут память по ID. Последняя сохранённая настройка одного ID используется для следующих открытий; уже работающие вкладки независимы.
-- Сериализуй чтения/записи в одном service worker, чтобы одновременные read-modify-write не теряли записи. Не оставляй неограниченный постоянный или сессионный кэш просмотренных ID.
-- Если поддерживаешь миграцию, старые `offset:<id>` и общий `step` перенеси в ограниченную память и удали прежние ключи; не придумывай историю использования, которой в старых данных не было.
+## 7. Caption bridge, parsing and security
 
-## 6. Настоящее выключение
+- Use a small MAIN-world component without Chrome privileges. Read chosen track metadata through the player, and observe only current-origin HTTPS /api/timedtext fetch/XHR responses. Return the native response/promise/arguments unchanged; do not duplicate/retry the player's failed request.
+- Keep up to four observations per navigation epoch to handle responses before selected-track metadata. Discard stale video/track/language/kind/translation responses. Preserve signed URL parameters. If needed, ask the player once to reload its chosen captions without changing CC/language/playback. Own fallback requests are bounded to three attempts with timeout and redirect:error, same-origin credentials, JSON3 format and no arbitrary URL command.
+- Stream own/clone fetch bodies up to 8 MiB decompressed bytes, at most two parallel readers, with a 12-second deadline and cancellation on dispose. Do not await tee cancellation that waits for the native branch. A timed-out partial body must never become accepted data.
+- Support JSON3 and legacy caption XML; XHR may be text/JSON/arraybuffer/blob/document. Apply body-size, type and identity validation. No eval, Function, innerHTML or remote imports. Insert captions with textContent.
+- Budgets: 8,388,608 UTF-16 body units, 100,000 events, 150,000 processed segments, 10,000 segments per event, 8,388,608 aggregate retained cue-text units, 20,000 per cue, 32 unique windows, 20,000 rows. Reject decreasing segment times. Index active cues by window instead of scanning the whole track each frame.
+- Reject XML DTD/ENTITY before DOMParser; bound depth to 64 and nodes to 200,000, reject nested caption nodes, extract text only and never insert parsed nodes into the live DOM. Recognize synchronous-parser and native-browser-memory limits honestly.
+- Process up to 20 page messages per second, coalesce parsing to once per 500 ms, suppress unchanged failed bodies, and never serialize arbitrary diagnostic objects. Keep diagnostics free of tokens/URLs/transcript text.
+- Reject synthetic MessageEvent before reading event.data; real postMessage uses structured clone. Check source, origin, schema, video ID and track key. This does not authenticate JavaScript already on the same origin; document caption integrity/availability risks on a compromised page.
+- Restrict local storage to trusted extension contexts before normal operation. Worker commands check own extension ID and exact popup origin/URL or a top-frame permitted YouTube sender. Only the exact trusted popup controls power; content settings requests are limited to that sender's current video ID. The popup may have sender.tab when opened as a tab; do not reject it for that reason. Content UI commands check the same trusted popup identity; fixed worker shutdown is allowed.
 
-Вкл/Выкл — глобальный переключатель для расширения, его состояние сохраняется локально.
+## 8. Rendering and optional appearance
 
-- Не используй постоянно внедряемый loader, который лишь проверяет флаг. При выключении новые страницы вообще не должны получать content scripts расширения.
-- Используй динамическую регистрацию через chrome.scripting, только два точных YouTube origins. Убирай регистрацию при выключении.
-- В существующих вкладках удаляй свои узлы, стили, классы, обработчики, таймеры и namespaces; отменяй собственный запрос, возвращай fetch/XHR, если функции ещё принадлежат тебе. Не перезагружай и не перематывай видео.
-- Не перезаписывай более поздние обёртки других программ. Сохранённая ими ссылка на нашу отключённую обёртку должна прозрачно вызывать оригинал без наблюдения/загрузки.
-- При повторном включении подключай открытые разрешённые вкладки. Защити подключение от дублей и гонки с выключением. После обновления файлов обновляй также определения уже зарегистрированных скриптов.
-- Достаточные permissions: storage, scripting и host_permissions только для двух origins. Без all_urls, tabs, activeTab, webRequest и web_accessible_resources, если они не требуются обоснованно.
+At zero or on track/CC/live/ad failure, native YouTube rendering remains available. For usable nonzero offsets, render safe text in an owned closed shadow root inside the player and hide native captions only through an owned removable style/class. Never permanently edit/delete native caption elements. Limit custom visible text to three lines; do not promise exact multi-window/karaoke behavior. Closed shadow DOM is not an independent security boundary.
 
-## 7. Получение captions и безопасность
+YT style is per-video and off by default. Sample native caption-window/captions-text/segment appearance at most every 150 ms through the existing render loop. Copy a fixed whitelist of computed font, size, colors, separate text/window background, opacity, shadow/stroke, padding, radii and direction/alignment; never cssText, arbitrary HTML, background-image, filter or URL-bearing rules. Normalize geometry to the player, anchor top/bottom and left/center/right, cap width at 96%. Use our text width, not the native cue's width.
 
-Перед реализацией изучи и кратко сравни исходники и лицензии:
+Cache only the last valid sample for the current attachment. Gaps use cache; missing/error samples use the usual style. Disable clears copied styles and stops reading. Navigation disables sampling until that video's preference loads. Do not create independent module timers/observers or change media timing through appearance.
 
-- https://github.com/behnamazimi/youtube-subtitle-delay
-- https://github.com/Rishi-Active/youtube-subtitle-sync
+## 9. Repository, privacy and store materials
 
-Не копируй код без соответствующей лицензии и атрибуции. Сохраняй копии чужих репозиториев только в игнорируемой `.local/research/`. Используй собственную реализацию.
+- Keep installable code under extension/, development tests/tools outside it, and original artwork under assets/. Ignore local profiles, diagnostics, research clones, secrets, node_modules and generated dist/.
+- Provide English README, usage, architecture, contributing, security, testing, changelog, research/audit and this open prompt; link full Russian alternatives. Preserve historical audit scope and pinned research references without claiming independent certification or new live coverage.
+- Use one root MIT license, included by packaging. Research existing extensions for architecture, but do not assume permission to copy unlicensed source or graphics; use original code/artwork.
+- Provide original SVG/PNG icons (16/32/48/128), at least three 1280×800 screenshots of the genuine installed UI using original demo media, a 440×280 promo and optional 1400×560 marquee. Clearly label synthetic/demo media; do not imply a live YouTube test or Google endorsement.
+- Publish an English-first homepage and bilingual privacy policy from canonical PRIVACY.md, with no tracking/scripts/remote fonts, plus an in-popup privacy link. Disclose local captions/video IDs/UI actions and transient signed caption/auth request data honestly. No developer data collection backend or data sales.
+- Prepare English-default listing, optional Russian description, single-purpose/permission/remote-code/data-use answers, reviewer steps and an owner submission checklist. Do not invent publisher identity/payment/trader details or submit legal certifications on the owner's behalf.
+- Separate the extension ZIP (manifest at root) from the outer materials ZIP. Package only named source files, exact icon paths and LICENSE; reject unexpected files/links and produce hashes. The store kit also uses an explicit allowlist. Same input bytes must reproduce the extension ZIP.
 
-Ожидаемая архитектура: небольшой MAIN-мост читает выбранную дорожку плеера через недокументированные getOption/getPlayerResponse/getVideoData, а изолированный content script занимается настройками, клавишами и выводом.
+## 10. Verification and acceptance
 
-- Наблюдай только same-origin HTTPS `/api/timedtext` в fetch/XHR, не меняя оригинальные ответы, не задерживая их и не дублируя запрос при ошибке наблюдения.
-- Не теряй ранний ответ, пришедший до появления выбранного языка. Храни лишь небольшой ограниченный кэш текущего видео, отбрасывай поздние ответы прошлой навигации.
-- Поддержи text, json, arraybuffer, blob и XML document. JSON3: интервалы, окна, tOffsetMs, aAppend; старые XML: start/dur и p/t/d.
-- Исходный baseUrl может возвращать пустой ответ без параметров авторизации. Предпочитай собственный запрос плеера. Допустим один `setOption('captions','reload',true)` для текущей дорожки, чтобы YouTube сформировал свой запрос, не переключая CC/язык и не меняя воспроизведение. Не генерируй токены и не обходи проверки доступа.
-- При необходимости до трёх ограниченных запросов текущего URL как JSON3 с сохранением подписанных параметров, таймаут порядка 12 секунд. На отказ/неподдерживаемый формат — штатные captions.
-- Ограничь объём: ответ до 8 MiB, до 100 000 событий, до 150 000 фрагментов, длины строк и сегментов. Для поиска активных cues используй индекс, а не полный проход на каждом кадре.
-- Требования аудита 1.3.1: потоковое чтение до 8 MiB распакованных байтов, максимум два параллельных чтения и 12 секунд; запрет редиректов собственных запросов. Суммарный сохранённый текст cues до 8 388 608 UTF-16 единиц, до 150 000 обработанных сегментов, до 32 уникальных окон и 20 000 строк. Отклоняй убывающие tOffsetMs внутри события. XML разбирай без DTD/ENTITY, глубина до 64, узлы до 200 000, без вложенных реплик. На превышение возвращай native rendering.
-- Принимай до 20 сообщений страницы в секунду, объединяй обновления до одного разбора за 500 мс. Не сериализуй произвольную диагностику страницы. Только popup может переключать общий power; контентный скрипт worker принимает только из верхнего фрейма разрешённого origin и разрешает ему сохранять параметры собственного video ID. Popup-команды контентному скрипту требуют собственного extension ID и точного URL popup.
-- До работы с storage и регистрации скриптов установи storage.local.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'}), чтобы контентный скрипт не мог обойти проверку сообщений прямой записью. Настройки для content.js передавай через worker; popup остаётся доверенным контекстом.
-- Обработчик горячих клавиш на странице должен требовать event.isTrusted: синтетический KeyboardEvent от страницы не должен менять смещение и storage. Проверь это в настоящем isolated world и отдельно сохрани работу обычных клавиш.
-- Мосты должны отклонять синтетические MessageEvent до чтения event.data: только реальные postMessage с structured clone. Это не заменяет проверки origin/source/схемы и не аутентифицирует JavaScript того же origin.
-- Поиск отложи на 120 мс и ограничь число создаваемых mark до 5000; фильтрация должна учитывать весь текст. Включи целевые атаки, тесты реального isolated world, воспроизводимый фаззинг с лимитом памяти/времени, проверку ZIP по точному списку файлов и CI. Подробности: docs/SECURITY.md и docs/SECURITY_AUDIT_2026-10-29.md.
-- Привяжи данные к video ID и выбранной дорожке/переводу. Проверяй source, origin, типы и размеры сообщений. Страница считается недоверенной и не получает Chrome API через мост.
-- Все реплики — только текстовые узлы/textContent, включая поиск и OSD. Никакого innerHTML из данных captions. Никакие cookies, токены и подписанные URL не сохраняются и не попадают в диагностические сообщения.
-- Скрывай штатный слой только когда замена действительно готова и включены CC. При нуле, ошибке, рекламе, выключении и неподдерживаемом видео возвращай штатный вывод. Поддержи SPA, смену языка/перевода, fullscreen и CC.
+Use meaningful logic, worker/bridge, browser, security, package and seeded fuzz checks. Exercise malicious HTML/SVG/XML, prototype keys, bounded reads/timeout/concurrency, resource amplification/floods, forged senders/events, stale responses, navigation/storage failures and power cleanup. Seeded fuzz children need heap and wall deadlines and reproducible failure coordinates. Check real XML/DOM and unexpected-request absence in Chromium.
 
-## 8. Необязательное оформление YouTube
+Also install genuine MV3 into a separate persistent Playwright Chromium profile: no Chrome API mocks. Verify actual sender metadata, content-world storage denial, CSP with CDP eval bypass explicitly disabled, real caption requests against a controlled fixture, alignment without seeking, persistence and off/on. Never use a personal browser profile for these automated tests.
 
-Отдельный «Стиль YT», по умолчанию false, не должен менять тайминги.
+Run all changed-path checks, inspect artwork visually and validate public pages on mobile/desktop. CI runs on PRs/main pushes, cancels obsolete runs, pins Actions to full SHAs and uses minimum token permissions. Dependabot and CodeQL security-extended are configured. Do not claim a CI, independent audit, store submission or live-account test that did not happen.
 
-- Выключен: текущий простой собственный шрифт/фон/нижнее положение, без чтения native стилей.
-- Включён: пробуй читать .caption-window, .captions-text и .ytp-caption-segment. Переноси только whitelist безопасных вычисленных свойств: шрифт, размер, цвет, прозрачность, фон текста и окна отдельно, тени/обводку, padding, радиусы и выравнивание. Не копируй cssText, background-image, url(), filter, HTML или обработчики.
-- Положение рассчитывай относительно плеера с верхней/нижней и горизонтальной привязкой. Ширина относится к нашему тексту, а не к текущей родной реплике; учти максимум ширины плеера.
-- Следуй изменениям оформления, геометрии и fullscreen. Не считывай тяжёлые стили на каждом кадре: достаточно одного образца примерно раз в 150 мс через существующий render loop.
-- На паузе без native cue используй последний валидный образец этого просмотра. При отсутствии образца с начала или исключении чтения снимай свои скопированные стили и оставляй обычное оформление. При восстановлении DOM можно возобновить синхронизацию.
-- Выключение режима немедленно возвращает обычный вид и прекращает чтение. Этот модуль не изменяет native DOM и не создаёт дополнительных постоянных таймеров/наблюдателей.
-- Не обещай пиксельную идентичность нескольких окон, authored/пословного оформления, переносов строк и перетаскивания. Собственный слой максимум на три строки, pointer-events:none, размещён внутри плеера в shadow DOM.
+Complete ordinary YouTube live smoke testing before store submission. If access requires login/bot verification, do not bypass it; document the remaining owner step. Account registration/payment, publisher details, final data-use certifications and submission to Google belong to the owner.
 
-## 9. Организация проекта
-
-Сохрани простую структуру:
-
-```text
-README.md                 # Короткое описание для человека, понятное за 10 секунд
-OPEN_PROMPT.md             # Это воспроизводящее задание
-LICENSE                   # MIT для собственного кода, один исходник лицензии
-CONTRIBUTING.md            # Переносимые команды разработки
-CHANGELOG.md
-package.json / package-lock.json
-extension/                # manifest, worker, core, bridge, content, appearance, popup
-tests/                    # Pure logic, bridge, worker, браузерный стенд
-tools/package.py          # ZIP + SHA-256; добавляет корневой LICENSE
-docs/                     # USAGE, ARCHITECTURE, SECURITY, TESTING, RESEARCH
-.github/                  # Проверки CI и шаблон ошибки
-.local/                   # Игнорируемые оригиналы, исследование и результаты
-dist/                     # Игнорируемые ZIP и хеши
-```
-
-Не помещай в Git зависимости, чужие клонированные репозитории, секреты, абсолютные пути профиля пользователя, снимки личных страниц, диагностические URL и генерируемые артефакты. Добавь .gitignore, .gitattributes и .editorconfig. Папка extension должна оставаться готовой для Load unpacked без сборки.
-
-## 10. Проверка и завершение
-
-1. Модульно проверь знаки/арифметику без предела 600, десятичный ввод, хоткеи, индексацию cues, append/слова, память десяти видео, сброс, миграцию и конкурентные записи.
-2. Проверь динамическую регистрацию и выключенный старт worker без внедрения, очистку вкладок, повторное включение без дублей, границы Chrome permissions.
-3. В браузерном стенде проверь popup, OSD, поиск, прокрутку, подтверждение двумя нажатиями, актуальное время без seek, смену дорожек, CC, fullscreen, рекламу, независимость вкладок и восстановление памяти. Native style sync должен пережить искусственную ошибку чтения и выключаться без остатка стилей.
-4. Не допускай HTML-инъекций из captions. Проверь отсутствие сторонних запросов/удалённого кода. Сохраняй результаты только в .local/artifacts/.
-5. `npm test` должен работать без npm-зависимостей; `python tools/package.py` — без сторонних Python-библиотек. Playwright разрешён только как dev-зависимость, с lockfile и переносимым выбором браузера. Не зашивай пути своего компьютера.
-6. Добавь GitHub Actions с read-only permissions: unit, package, браузерный стенд. Ничего не публикуй автоматически.
-7. Дай короткий README, инструкцию Load unpacked, архитектуру, permissions/security, проведённые проверки и честные ограничения. Не заявляй реальный YouTube/установку проверенными на основании одной синтетической страницы.
-8. Подготовь ZIP и SHA-256 в dist, проверь комплектность. Сообщи, где исходники и результаты. Не создавай удалённый репозиторий и не выполняй push без прямого запроса пользователя.
-
-Главные приоритеты: работающая синхронизация по медиавремени, безопасное выключение, независимые вкладки, локальность, минимализм, понятный код и возможность вернуться к устойчивому базовому оформлению.
+Priorities: correct media-clock synchronization, reliable native fallback/power cleanup, independent tabs, local data, minimal permissions, honest documentation and an optional appearance mode that can safely fail back.

@@ -1,6 +1,8 @@
-# Chrome Web Store — ответы для Privacy practices
+# Chrome Web Store — Privacy practices answers
 
-Проверено по коду 1.3.2 и документации Google 2 декабря 2026 года. Это подготовленные фактические ответы; владелец подтверждает заверения от своего имени при отправке.
+**English** · [Русский](privacy-answers.ru.md)
+
+Prepared from version 1.3.2 and Google documentation during December 2026 store preparation. These are factual drafts; the owner reviews and personally certifies the final form.
 
 ## Single purpose
 
@@ -12,48 +14,47 @@ Stores the global enabled switch and a bounded local list of up to ten YouTube v
 
 ## scripting justification
 
-Dynamically registers a small MAIN-world caption-response bridge and isolated rendering logic only while enabled. It also removes that registration and cleans up existing YouTube tabs when switched off, and reconnects existing tabs when switched on. MAIN-world access is needed to observe the player's selected caption track and same-origin caption responses; all executable files are bundled in the extension.
+Dynamically registers a small MAIN-world caption-response bridge and isolated rendering logic only while enabled. It removes registration/owned integration from existing tabs when off, and reconnects existing tabs when on. MAIN access is needed for selected-track metadata and same-origin caption responses. All executable files are bundled locally.
 
 ## Host permissions justification
 
-Access is limited to https://www.youtube.com/* and https://youtube.com/*. YouTube is a single-page application: a document may start on its homepage and later navigate to /watch without reloading. The extension must observe these transitions to activate for a normal video and clean up correctly. It reads the chosen caption track and player state, renders shifted text and optionally samples native caption styling. Additional fetches are restricted to the current HTTPS YouTube origin and exact /api/timedtext path; URLs from commands cannot select arbitrary destinations. No access to other sites, embedded frames or the entire browsing history is requested.
+Access is limited to https://www.youtube.com/* and https://youtube.com/*. YouTube is a single-page application: a document can start on the homepage then navigate to /watch without reloading. The extension must follow those transitions and clean up correctly. It reads the chosen caption track/player state, renders shifted text and optionally samples native styling. Additional fetches are restricted to the current HTTPS YouTube origin and exact /api/timedtext path; commands cannot choose arbitrary destinations. No other sites, embedded frames or general browsing history are requested.
 
 ## Remote code
 
-No, remote code is not used. All JavaScript and CSS are packaged locally. Caption JSON/XML is parsed as data; subtitle strings are inserted as text, never HTML or executable code. No eval, dynamically downloaded script, remote module, WASM or external UI library is used at runtime.
+No. JavaScript and CSS are packaged locally. Caption JSON/XML is parsed as data; subtitle strings become text, never HTML or executable code. There is no eval, remote script/module/WASM or external runtime UI library.
 
-## Data usage — раскрыть локальную обработку
+## Data usage — disclose local handling
 
-Не отмечайте «никакие данные не обрабатываются» только потому, что нет сервера. Для консервативного раскрытия текущего поведения отметьте следующие категории, если форма использует эти названия:
+Do not select no data handled merely because there is no developer server. The following conservative disclosure describes current behavior if the Dashboard uses these category names:
 
-| Категория | Почему |
+| Category | Limited handling |
 |---|---|
-| Website content | Текст и времена выбранной дорожки, название/язык и оформление плеера; локально в памяти |
-| Web history | Только ID текущего ролика и до десяти локально запомненных роликов с ненулевым смещением; не общая история браузера |
-| User activity | Только необходимые действия Z/X, настройки и поиск; локальная обработка, без журналирования/аналитики |
-| Authentication information | Консервативно раскрывается временное использование подписанных адресов captions и обычной same-origin авторизации браузера для запросов к YouTube; пароли/cookies через API не читаются, разработчику ничего не передаётся |
+| Website content | Selected caption text/timing, track name/language and native caption appearance; local memory |
+| Web history | Current video ID and at most ten remembered adjusted IDs, not general browser history |
+| User activity | Necessary Z/X, settings and search actions, processed locally without activity logs/analytics |
+| Authentication information | Conservative disclosure of transient signed caption URLs and ordinary same-origin browser authentication for YouTube requests; no password/cookies API access or developer transmission |
 
-Остальные категории: personally identifiable information, health, financial/payment, personal communications и location — не используются расширением. GitHub-обращения, которые пользователь сам отправляет вне расширения, регулируются отдельно и раскрыты в политике.
+Other categories (personally identifiable information, health, financial/payment, personal communications and location) are not used by the extension. User-initiated support reports on GitHub are separately described in the policy.
 
-Примечание к форме: отметка Authentication information не означает сбор паролей. Она предотвращает слишком широкое обещание об отсутствии любых связанных с авторизацией данных при работе с подписанными URL. Формулировки и трактовки в текущем Dashboard нужно сверить с указанным фактическим поведением; не заявляйте сбор отсутствующих данных и не скрывайте реально используемые данные.
+The authentication category does not mean password collection. It avoids claiming that no authorization-related information is ever handled while using signed caption URLs. Match the current Dashboard definitions to the stated actual behavior: do not claim absent collection or hide data actually used.
 
 ## Data-use certifications
 
-- User data is not sold or transferred to third parties outside the stated caption feature. Caption requests go only to YouTube to supply that feature.
-- Data is not used or transferred for purposes unrelated to the extension's single purpose.
-- Data is not used or transferred to determine creditworthiness or for lending purposes.
+- User data is not sold or transferred outside the stated caption feature. Caption requests go only to YouTube to supply that feature.
+- Data is not used/transferred for purposes unrelated to the single purpose.
+- Data is not used/transferred to determine creditworthiness or for lending purposes.
 
-Эти три подтверждения соответствуют текущему коду; владелец подтверждает их при отправке.
+These statements match the current code; the owner confirms them when submitting.
 
-## Public URLs
+## URLs
 
-- Homepage: https://alexeykarss.github.io/yt-subs/
-- Privacy: https://alexeykarss.github.io/yt-subs/privacy.html
-- Support: https://github.com/AlexeyKarss/yt-subs/issues
-- Policy source / backup: https://github.com/AlexeyKarss/yt-subs/blob/main/PRIVACY.md
+Homepage: https://alexeykarss.github.io/yt-subs/
 
-## Источники Google
+Privacy: https://alexeykarss.github.io/yt-subs/privacy.html
 
-- https://developer.chrome.com/docs/webstore/cws-dashboard-privacy
-- https://developer.chrome.com/docs/webstore/program-policies/user-data-faq
-- https://developer.chrome.com/docs/webstore/program-policies/policies
+Support: https://github.com/AlexeyKarss/yt-subs/issues
+
+Policy source/backup: https://github.com/AlexeyKarss/yt-subs/blob/main/PRIVACY.md
+
+Sources: [Privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [User data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [Program policies](https://developer.chrome.com/docs/webstore/program-policies/policies).

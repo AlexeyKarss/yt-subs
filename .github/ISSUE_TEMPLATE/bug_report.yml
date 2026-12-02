@@ -1,27 +1,27 @@
-name: Ошибка
-description: Проблема с синхронизацией, дорожкой или интерфейсом
+name: Bug report
+description: A timing, caption-track or interface problem
 body:
   - type: input
     id: versions
     attributes:
-      label: Версии Chrome и расширения
+      label: Chrome and extension versions
       placeholder: Chrome …, Subtitle Sync …
     validations:
       required: true
   - type: input
     id: video
     attributes:
-      label: Публичная ссылка на ролик или video ID
-      description: Не вставляйте подписанный timedtext URL, cookies или токены.
+      label: Public video URL or video ID
+      description: Do not include signed timedtext URLs, cookies or tokens.
   - type: input
     id: track
     attributes:
-      label: Дорожка, смещение и Стиль YT
-      placeholder: British English; −30 секунд; Стиль YT выключен
+      label: Track, offset and YT style
+      placeholder: British English; −30 seconds; YT style off
   - type: textarea
     id: reproduction
     attributes:
-      label: Как воспроизвести
-      description: Шаги, ожидаемый результат и что произошло. На снимках скройте личные данные.
+      label: Reproduction steps
+      description: Steps, expected result and actual behavior. Hide personal information in screenshots.
     validations:
       required: true

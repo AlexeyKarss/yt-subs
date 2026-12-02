@@ -19,7 +19,7 @@ async function check(name, fn) {
   catch (e) { results.push({name, passed:false, error:e.stack}); throw e; }
 }
 (async()=>{
-  browser = await chromium.launch({headless:true,...(process.env.YSS_CHROME ? {executablePath:process.env.YSS_CHROME} : {})});
+  browser = await chromium.launch({channel:'chromium',headless:true,...(process.env.YSS_CHROME ? {executablePath:process.env.YSS_CHROME} : {})});
   const context = await browser.newContext({viewport:{width:1100,height:800}});
   context.setDefaultTimeout(10000);
   const failures=[];
@@ -209,7 +209,7 @@ async function check(name, fn) {
     await page.evaluate(()=>window.lang='bad');
     await page.waitForFunction(()=>!document.getElementById('movie_player').classList.contains('yss-shifted'));
     await page.evaluate(()=>{window.lang='en';window.isLive=true;});
-    await until(async()=> (await window.__send({type:'status'})).message.includes('эфиры'));
+    await until(async()=> (await window.__send({type:'status'})).message.includes('Live streams'));
     assert.equal(await page.locator('#movie_player').evaluate(el=>el.classList.contains('yss-shifted')),false);
     await page.evaluate(()=>window.isLive=false);
   });
@@ -228,7 +228,7 @@ async function check(name, fn) {
   });
   await check('storage write failure is visible without breaking playback',async()=>{
     await page.evaluate(()=>window.failStorage=true);assert.equal((await setOffset(25)).ok,false);
-    assert.match((await status()).message,/не сохранено/);await page.evaluate(()=>window.failStorage=false);await setOffset(60);
+    assert.match((await status()).message,/not saved/);await page.evaluate(()=>window.failStorage=false);await setOffset(60);
   });
   await check('steps and offsets affect only this tab; reopening and SPA restore shared video memory',async()=>{
     await setOffset(-30);await page.evaluate(()=>window.__send({type:'step',videoId:window.fixtureId,value:5}));
@@ -290,7 +290,7 @@ async function check(name, fn) {
       const before=(await status()).offset;
       await popup.locator('.cue[data-row-id="1"]').click();
       assert.equal((await status()).offset,before);assert.equal(await popup.locator('.cue.selected').count(),1);
-      assert.match(await popup.locator('#confirm').textContent(),/ещё раз/);
+      assert.match(await popup.locator('#confirm').textContent(),/again/);
       await popup.waitForTimeout(650);assert.equal(await popup.locator('.cue.selected').count(),1);
       await page.evaluate(()=>window.clock=101);
       await popup.locator('.cue[data-row-id="1"]').click();
@@ -322,16 +322,16 @@ async function check(name, fn) {
       const current=await status();
       await page.locator('#movie_player').evaluate(el=>el.classList.add('ad-showing'));
       const response=await page.evaluate(({A,revision})=>window.__send({type:'align',videoId:A,transcriptRevision:revision,rowId:1}),{A,revision:current.transcriptRevision});
-      assert.equal(response.ok,false);assert.match(response.error,/рекламы/);assert.equal((await status()).offset,current.offset);
+      assert.equal(response.ok,false);assert.match(response.error,/ad to finish/);assert.equal((await status()).offset,current.offset);
       await page.locator('#movie_player').evaluate(el=>el.classList.remove('ad-showing'));
     });
     await check('popup track label follows ordinary, automatic and translated tracks',async()=>{
       await page.evaluate(()=>window.lang='en-GB');
-      await popup.waitForFunction(()=>document.getElementById('track-label').textContent==='Дорожка: British English');
+      await popup.waitForFunction(()=>document.getElementById('track-label').textContent==='Track: British English');
       await page.evaluate(()=>{window.lang='en';window.asr=true;});
-      await popup.waitForFunction(()=>document.getElementById('track-label').textContent==='Дорожка: English · автосубтитры');
+      await popup.waitForFunction(()=>document.getElementById('track-label').textContent==='Track: English · auto-generated');
       await page.evaluate(()=>window.translation='ru');
-      await popup.waitForFunction(()=>document.getElementById('track-label').textContent==='Дорожка: English · автосубтитры → Русский (автоперевод)');
+      await popup.waitForFunction(()=>document.getElementById('track-label').textContent==='Track: English · auto-generated → Русский (auto-translated)');
       await popup.locator('body').screenshot({path:path.join(artifacts,'track-label-preview.png')});
     });
     await check('appearance is opt-in and copies native text and window styling',async()=>{
@@ -411,7 +411,7 @@ async function check(name, fn) {
     });
     empty=true;await popup.waitForFunction(()=>document.getElementById('offset').disabled);
     assert.equal(await popup.locator('#offset').inputValue(),'');assert.equal(await popup.locator('#step').isDisabled(),true);
-    assert.equal(await popup.locator('#track-label').textContent(),'Дорожка не выбрана');
+    assert.equal(await popup.locator('#track-label').textContent(),'No track selected');
     await popup.close();
   });
   await check('reset restores native captions; disabling context cleans up',async()=>{
