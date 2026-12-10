@@ -17,5 +17,5 @@
     "store:prepare": "python tools/prepare_store.py",
     "package": "python tools/package.py"
   },
-  "devDependencies": {"playwright": "1.62.1"}
+  "devDependencies": {"playwright": "1.65.2"}
 }
